@@ -1,0 +1,6 @@
+{
+  "name": "GAME KHELBO — Server Upgrade & Interactive Maintenance Hub",
+  "description": "Interactive system upgrade and maintenance experience for GAME KHELBO featuring a live countdown timer, playable arcade shooter mini-game, interactive server CLI terminal, real-time deployment progress, and launch notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
