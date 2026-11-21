@@ -17,6 +17,7 @@ import { buildGoldenHourAtmosphere } from './scene/GoldenHourAtmosphere.js';
 import { buildRoomEnvironment } from './scene/RoomEnvironmentBuilder.js';
 import { createKartPhysicsController } from './physics/KartPhysicsController.js';
 import { createWebAudioSynth } from './audio/WebAudioSynth.js';
+import { initWizardChess } from './chess/wizardChessEngine.js';
 
 async function initApp() {
   const container = document.getElementById('canvas-container');
@@ -1087,7 +1088,7 @@ async function initApp() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!document.body.classList.contains('in-game-mode')) return;
+    if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
 
     const isDigitKey = /^(Digit|Numpad)[1-9]$/.test(e.code);
@@ -2754,7 +2755,7 @@ async function initApp() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!document.body.classList.contains('in-game-mode')) return;
+    if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
     if (e.repeat) return;
     if (e.code === 'Space' || e.code === 'Escape') {
@@ -3279,22 +3280,30 @@ async function initApp() {
 }
 
 // ---------------------------------------------------------------------------
-// GAME KHELBO PORTAL HOMEPAGE CONTROLLER (CrazyGames-Style Single-Game Portal)
-// Only launches / enters Desk Racer when the user clicks the game on the homepage!
+// GAME KHELBO PORTAL HOMEPAGE CONTROLLER (CrazyGames-Style Multi-Game 3D Portal)
+// Game #1: Desk Racer
+// Game #2: Wizard Chess 3D
 // ---------------------------------------------------------------------------
 let deskRacerBooted = false;
-let deskRacerBootPromise = null;
+let wizardChessBooted = false;
 
 function enterDeskRacerGame(preselectedMode) {
+  if (window.__wizardChessControl) {
+    window.__wizardChessControl.onExitToHome();
+  }
   const portalHome = document.getElementById('portal-home-view');
-  const gameStage = document.getElementById('desk-racer-stage');
+  const deskStage = document.getElementById('desk-racer-stage');
+  const chessStage = document.getElementById('wizard-chess-stage');
   if (portalHome) portalHome.classList.add('hidden');
-  if (gameStage) gameStage.classList.remove('hidden');
+  if (chessStage) chessStage.classList.add('hidden');
+  if (deskStage) deskStage.classList.remove('hidden');
   document.body.classList.add('in-game-mode');
+  document.body.classList.remove('cinematic-ui-hidden');
+  document.body.dataset.activeGame = 'desk-racer';
 
   if (!deskRacerBooted) {
     deskRacerBooted = true;
-    deskRacerBootPromise = initApp()
+    initApp()
       .then(() => {
         if (window.__deskRacerControl && preselectedMode) {
           window.__deskRacerControl.onEnterGame(preselectedMode);
@@ -3308,23 +3317,123 @@ function enterDeskRacerGame(preselectedMode) {
   }
 }
 
-function exitToPortalHome() {
+function enterWizardChessGame() {
   if (window.__deskRacerControl) {
     window.__deskRacerControl.onExitToHome();
   }
   const portalHome = document.getElementById('portal-home-view');
-  const gameStage = document.getElementById('desk-racer-stage');
-  document.body.classList.remove('in-game-mode');
-  if (gameStage) gameStage.classList.add('hidden');
+  const deskStage = document.getElementById('desk-racer-stage');
+  const chessStage = document.getElementById('wizard-chess-stage');
+  if (portalHome) portalHome.classList.add('hidden');
+  if (deskStage) deskStage.classList.add('hidden');
+  if (chessStage) chessStage.classList.remove('hidden');
+  document.body.classList.add('in-game-mode');
+  document.body.classList.remove('cinematic-ui-hidden');
+  document.body.dataset.activeGame = 'wizard-chess';
+
+  if (!wizardChessBooted) {
+    wizardChessBooted = true;
+    try {
+      initWizardChess();
+    } catch (err) {
+      console.error('Failed to initialize Wizard Chess 3D:', err);
+    }
+  } else if (window.__wizardChessControl) {
+    window.__wizardChessControl.onEnterGame();
+  }
+}
+
+function exitToPortalHome() {
+  if (window.__deskRacerControl) {
+    window.__deskRacerControl.onExitToHome();
+  }
+  if (window.__wizardChessControl) {
+    window.__wizardChessControl.onExitToHome();
+  }
+  const portalHome = document.getElementById('portal-home-view');
+  const deskStage = document.getElementById('desk-racer-stage');
+  const chessStage = document.getElementById('wizard-chess-stage');
+  document.body.classList.remove('in-game-mode', 'cinematic-ui-hidden');
+  document.body.dataset.activeGame = '';
+  if (deskStage) deskStage.classList.add('hidden');
+  if (chessStage) chessStage.classList.add('hidden');
   if (portalHome) portalHome.classList.remove('hidden');
 }
 
+function setupWizardChessMobileSheet() {
+  const btnMobileControls = document.getElementById('btn-mobile-controls');
+  const mobileSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
+  const hudRight = document.querySelector('#wizard-chess-stage #hud-right');
+  const btnMobileSheetClose = document.getElementById('btn-mobile-sheet-close');
+  const mobileSheetHandleWrap = document.getElementById('mobile-sheet-handle-wrap');
+  const btnMobileShowUI = document.getElementById('btn-mobile-show-ui');
+
+  function setMobileSheetOpen(open) {
+    const isOpen = Boolean(open);
+    if (btnMobileControls) {
+      btnMobileControls.classList.toggle('active', isOpen);
+      btnMobileControls.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnMobileControls.textContent = isOpen ? 'Close' : 'Controls';
+    }
+    if (mobileSheetBackdrop) {
+      mobileSheetBackdrop.classList.toggle('open', isOpen);
+    }
+    if (hudRight) {
+      hudRight.classList.toggle('mobile-sheet-open', isOpen);
+    }
+  }
+
+  if (btnMobileControls) {
+    btnMobileControls.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const currentlyOpen = hudRight && hudRight.classList.contains('mobile-sheet-open');
+      setMobileSheetOpen(!currentlyOpen);
+    });
+  }
+  if (mobileSheetBackdrop) {
+    mobileSheetBackdrop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMobileSheetOpen(false);
+    });
+  }
+  if (btnMobileSheetClose) {
+    btnMobileSheetClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMobileSheetOpen(false);
+    });
+  }
+  if (mobileSheetHandleWrap) {
+    mobileSheetHandleWrap.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMobileSheetOpen(false);
+    });
+  }
+  ['btn-side-toggle', 'btn-ai-move', 'btn-reset', 'btn-hide-ui'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', () => setMobileSheetOpen(false));
+    }
+  });
+  if (btnMobileShowUI) {
+    btnMobileShowUI.addEventListener('click', () => {
+      if (window.wizardChess && typeof window.wizardChess.toggleUI === 'function') {
+        window.wizardChess.toggleUI(false);
+      } else {
+        document.body.classList.remove('cinematic-ui-hidden');
+        const btnHide = document.getElementById('btn-hide-ui');
+        if (btnHide) btnHide.textContent = 'Hide UI [H]';
+      }
+    });
+  }
+}
+
 function setupPortalHomepage() {
+  setupWizardChessMobileSheet();
+
   // All triggers that enter Desk Racer when clicked
-  const launchTriggers = document.querySelectorAll('[data-launch-desk-racer]');
-  launchTriggers.forEach((el) => {
+  const deskRacerTriggers = document.querySelectorAll('[data-launch-desk-racer]');
+  deskRacerTriggers.forEach((el) => {
     el.addEventListener('click', (e) => {
-      // Do not launch if clicking an external link like www.udvranto.com inside a card
       if (e.target && e.target.closest && e.target.closest('a[href]')) return;
       e.preventDefault();
       const mode = el.getAttribute('data-launch-mode') || null;
@@ -3340,7 +3449,24 @@ function setupPortalHomepage() {
     });
   });
 
-  // Back to GAME KHELBO Homepage buttons inside the game HUD / dialogs
+  // All triggers that enter Wizard Chess 3D when clicked
+  const wizardChessTriggers = document.querySelectorAll('[data-launch-wizard-chess]');
+  wizardChessTriggers.forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('a[href]')) return;
+      e.preventDefault();
+      enterWizardChessGame();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        if (e.target && e.target.closest && e.target.closest('a[href]')) return;
+        e.preventDefault();
+        enterWizardChessGame();
+      }
+    });
+  });
+
+  // Back to GAME KHELBO Homepage buttons inside either game's HUD / dialogs
   const backButtons = document.querySelectorAll('[data-back-to-portal]');
   backButtons.forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -3350,55 +3476,76 @@ function setupPortalHomepage() {
     });
   });
 
-  // Search filter on the GAME KHELBO homepage
+  // Search & category filter on the GAME KHELBO homepage
   const searchInput = document.getElementById('portal-search-input');
-  const gameCard = document.getElementById('portal-desk-racer-card');
+  const gameCards = Array.from(document.querySelectorAll('.portal-games-grid .portal-game-card'));
   const emptySearchState = document.getElementById('portal-search-empty');
   const clearSearchBtn = document.getElementById('portal-clear-search-btn');
+  const countPill = document.getElementById('portal-games-count-pill');
+  const navItems = document.querySelectorAll('.portal-nav-btn');
+  const sectionHeading = document.getElementById('portal-grid-heading');
+  let activeCategoryFilter = 'all';
 
   function filterPortalGames() {
-    if (!searchInput || !gameCard) return;
-    const q = searchInput.value.trim().toLowerCase();
-    const keywords = 'desk racer 3d racing kart car coaster time trial multiplayer physics drift f1 speed';
-    const matches = !q || keywords.includes(q);
-    gameCard.classList.toggle('hidden', !matches);
+    const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    let visibleCount = 0;
+
+    gameCards.forEach((card) => {
+      const cats = (card.getAttribute('data-game-cat') || '').toLowerCase();
+      const keywords = (card.getAttribute('data-game-keywords') || card.textContent || '').toLowerCase();
+      const matchesCat = activeCategoryFilter === 'all' || cats.includes(activeCategoryFilter);
+      const matchesSearch = !q || keywords.includes(q);
+      const show = matchesCat && matchesSearch;
+      card.classList.toggle('hidden', !show);
+      if (show) visibleCount++;
+    });
+
+    if (countPill) {
+      countPill.textContent = `${visibleCount} ${visibleCount === 1 ? 'GAME' : 'GAMES'} AVAILABLE`;
+    }
     if (emptySearchState) {
-      emptySearchState.classList.toggle('hidden', matches);
+      emptySearchState.classList.toggle('hidden', visibleCount > 0);
     }
   }
 
   if (searchInput) {
     searchInput.addEventListener('input', filterPortalGames);
   }
-  if (clearSearchBtn && searchInput) {
+  if (clearSearchBtn) {
     clearSearchBtn.addEventListener('click', () => {
-      searchInput.value = '';
+      if (searchInput) searchInput.value = '';
+      activeCategoryFilter = 'all';
+      navItems.forEach((b) => {
+        const isAll = (b.getAttribute('data-cat-filter') || 'all') === 'all';
+        b.classList.toggle('active', isAll);
+      });
+      if (sectionHeading) {
+        sectionHeading.textContent = 'All Games on GAME KHELBO (2)';
+      }
       filterPortalGames();
-      searchInput.focus();
+      if (searchInput) searchInput.focus();
     });
   }
 
   // Category sidebar filter pills on homepage
-  const navItems = document.querySelectorAll('.portal-nav-btn');
-  const sectionHeading = document.getElementById('portal-grid-heading');
   navItems.forEach((btn) => {
     btn.addEventListener('click', () => {
       navItems.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      const label = btn.getAttribute('data-cat-title') || 'Featured Games on GAME KHELBO';
+      activeCategoryFilter = btn.getAttribute('data-cat-filter') || 'all';
+      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (2)';
       if (sectionHeading) {
         sectionHeading.textContent = label;
       }
-      if (searchInput && searchInput.value) {
-        searchInput.value = '';
-        filterPortalGames();
-      }
+      filterPortalGames();
     });
   });
 
-  // Support direct screenshot or ?play=1 query parameter if present
+  // Support direct screenshot or ?play=1 / ?game=chess query parameter if present
   const params = new URLSearchParams(window.location.search);
-  if (params.get('screenshot') === '1' || params.get('play') === '1') {
+  if (params.get('game') === 'chess') {
+    enterWizardChessGame();
+  } else if (params.get('screenshot') === '1' || params.get('play') === '1') {
     enterDeskRacerGame();
   }
 }

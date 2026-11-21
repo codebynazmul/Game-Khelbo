@@ -715,8 +715,34 @@ body.in-game-mode {
 
 .game-card-thumb {
   position: relative;
-  height: 210px;
+  height: 220px;
   overflow: hidden;
+}
+
+.card-thumb-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portal-game-card:hover .card-thumb-photo,
+.portal-hero-preview:hover .card-thumb-photo {
+  transform: scale(1.06);
+}
+
+.card-photo-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 54%, rgba(6, 10, 20, 0.54) 0%, rgba(6, 10, 20, 0.28) 60%, rgba(6, 10, 20, 0.68) 100%),
+    linear-gradient(180deg, rgba(6, 10, 20, 0.52) 0%, rgba(6, 10, 20, 0.18) 40%, rgba(6, 10, 20, 0.65) 100%);
+  pointer-events: none;
 }
 
 .game-card-art-bg {
@@ -724,10 +750,7 @@ body.in-game-mode {
   width: 100%;
   height: 100%;
   padding: 14px 16px;
-  background:
-    radial-gradient(circle at 25% 25%, rgba(0, 229, 255, 0.28) 0%, transparent 55%),
-    radial-gradient(circle at 78% 75%, rgba(255, 170, 68, 0.32) 0%, transparent 55%),
-    linear-gradient(145deg, #151c33 0%, #090d18 100%);
+  background: #0d1222;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -735,14 +758,17 @@ body.in-game-mode {
 
 .card-track-curve {
   position: absolute;
+  z-index: 1;
   width: 240px;
-  height: 120px;
+  height: 118px;
   left: 50%;
   top: 56%;
   transform: translate(-50%, -50%) rotate(-14deg);
   border-radius: 999px;
-  border: 4px solid rgba(0, 229, 255, 0.42);
-  box-shadow: 0 0 22px rgba(255, 170, 68, 0.45);
+  border: 3.5px solid rgba(0, 229, 255, 0.48);
+  box-shadow:
+    0 0 22px rgba(255, 170, 68, 0.45),
+    inset 0 0 18px rgba(0, 229, 255, 0.22);
   pointer-events: none;
 }
 
@@ -763,17 +789,19 @@ body.in-game-mode {
   font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.08em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
 }
 
 .card-tag-rating {
   padding: 3px 9px;
   border-radius: 6px;
-  background: rgba(6, 10, 18, 0.82);
-  border: 1px solid rgba(255, 210, 125, 0.55);
+  background: rgba(6, 10, 18, 0.86);
+  border: 1px solid rgba(255, 210, 125, 0.65);
   color: #ffd27d;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
 }
 
 .card-center-brand {
@@ -787,31 +815,39 @@ body.in-game-mode {
   display: block;
   font-family: 'Orbitron', sans-serif;
   font-style: italic;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #00e5ff;
   margin-bottom: 4px;
+  text-shadow:
+    0 0 12px rgba(0, 229, 255, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.98);
 }
 
 .card-visual-title {
   font-family: 'Orbitron', sans-serif;
   font-style: italic;
-  font-size: 30px;
+  font-size: 31px;
   font-weight: 900;
   letter-spacing: 0.06em;
   background: linear-gradient(95deg, #ffffff 0%, #ffe3a8 55%, #ffaa44 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.9));
+  filter:
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.98))
+    drop-shadow(0 4px 14px rgba(0, 0, 0, 0.95));
 }
 
 .card-visual-sub {
   display: block;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: rgba(245, 247, 250, 0.82);
-  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f5f7fa;
+  margin-top: 4px;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.98),
+    0 3px 10px rgba(0, 0, 0, 0.95);
 }
 
 .card-hover-play-overlay {
@@ -2842,4 +2878,785 @@ body.in-game-mode {
     color: #ffffff;
   }
 }
+
+/* =========================================================================
+   WIZARD CHESS 3D — HOMEPAGE CARD THUMBNAIL & FULL-SCREEN 3D STAGE STYLES
+   ========================================================================= */
+
+.wizard-chess-card-art {
+  background:
+    radial-gradient(circle at 22% 35%, rgba(212, 175, 55, 0.28) 0%, transparent 56%),
+    radial-gradient(circle at 78% 28%, rgba(78, 168, 222, 0.30) 0%, transparent 56%),
+    linear-gradient(150deg, #0b0e17 0%, #141b2d 50%, #090c14 100%);
+}
+
+.chess-thumb-cathedral-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(78, 168, 222, 0.28), transparent 62%),
+    radial-gradient(ellipse at 50% 82%, rgba(245, 180, 65, 0.24), transparent 58%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.chess-thumb-board-grid {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  width: 260px;
+  height: 150px;
+  transform: translateX(-50%) perspective(280px) rotateX(60deg) rotateZ(12deg);
+  background-image:
+    linear-gradient(45deg, rgba(212, 175, 55, 0.22) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(212, 175, 55, 0.22) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(212, 175, 55, 0.22) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(212, 175, 55, 0.22) 75%);
+  background-size: 36px 36px;
+  background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+  border: 1.5px solid rgba(212, 175, 55, 0.48);
+  box-shadow: 0 0 28px rgba(212, 175, 55, 0.22);
+  opacity: 0.72;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.chess-thumb-statues {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.chess-statue-glyph {
+  font-size: 4.5rem;
+  line-height: 1;
+  color: rgba(245, 215, 110, 0.20);
+  text-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(212, 175, 55, 0.28);
+  user-select: none;
+}
+
+.chess-statue-glyph.statue-center {
+  font-size: 6.2rem;
+  color: rgba(245, 215, 110, 0.24);
+  transform: translateY(-6px);
+}
+
+.chess-ornate-ring {
+  border-color: rgba(212, 175, 55, 0.36);
+  box-shadow:
+    0 0 22px rgba(212, 175, 55, 0.24),
+    inset 0 0 18px rgba(78, 168, 222, 0.20);
+}
+
+/* Full-Screen 3D Wizard Chess Stage */
+.wizard-chess-stage {
+  --bg: #080a0f;
+  --hud-bg: rgba(12, 15, 22, 0.80);
+  --hud-border: rgba(212, 175, 55, 0.38);
+  --gold: #d4af37;
+  --gold-bright: #f5d76e;
+  --text: #f0ece1;
+  --muted: #9aa0a6;
+  --accent-blue: #4ea8de;
+  --danger: #e63946;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  z-index: 40;
+}
+
+.wizard-chess-stage.hidden {
+  display: none !important;
+}
+
+#chess-canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+#chess-canvas-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+#wizard-chess-stage #hud-top {
+  position: fixed;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#wizard-chess-stage .hud-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+#wizard-chess-stage .brand-pill {
+  background: var(--hud-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--hud-border);
+  padding: 6px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.chess-brand-logo-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+}
+
+#wizard-chess-stage .brand-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+#wizard-chess-stage .status-pill {
+  background: var(--hud-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 8px 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+#wizard-chess-stage .turn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f5f3ef;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  transition: all 0.25s ease;
+}
+
+#wizard-chess-stage .turn-dot.black {
+  background: #2b303c;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+}
+
+#wizard-chess-stage .mode-badge {
+  font-size: 0.75rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.16);
+  color: var(--gold-bright);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  letter-spacing: 0.04em;
+}
+
+#wizard-chess-stage .hud-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(212, 175, 55, 0.28);
+  margin: 0 2px;
+}
+
+#wizard-chess-stage .hud-btn {
+  background: var(--hud-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#wizard-chess-stage .hud-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  transform: translateY(-1px);
+}
+
+#wizard-chess-stage .hud-btn.active,
+#wizard-chess-stage .hud-btn.primary {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.12));
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+#wizard-chess-stage #hud-bottom {
+  position: fixed;
+  bottom: 16px;
+  left: 20px;
+  right: 20px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#wizard-chess-stage .hint-pill {
+  background: rgba(10, 12, 18, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#wizard-chess-stage .hint-pill strong {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+#wizard-chess-stage .captured-pill {
+  background: rgba(10, 12, 18, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#wizard-chess-stage .captured-pill:empty {
+  display: none;
+}
+
+/* Cinematic UI Hidden Mode */
+body.cinematic-ui-hidden #wizard-chess-stage #hud-top,
+body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s ease;
+}
+
+/* Gothic Cathedral Checkmate Proclamation Banner */
+#wizard-chess-stage #checkmate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 78px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-12px) scale(0.97);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#wizard-chess-stage #checkmate-overlay.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#wizard-chess-stage #checkmate-overlay.visible .checkmate-banner {
+  pointer-events: auto;
+}
+
+#wizard-chess-stage .checkmate-banner {
+  pointer-events: none;
+  position: relative;
+  min-width: 480px;
+  max-width: 92vw;
+  padding: 22px 44px 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.24), transparent 72%),
+    linear-gradient(180deg, rgba(14, 17, 26, 0.94) 0%, rgba(8, 10, 16, 0.96) 100%);
+  border: 1.5px solid rgba(212, 175, 55, 0.78);
+  border-radius: 6px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.88),
+    0 0 42px rgba(212, 175, 55, 0.25),
+    inset 0 0 24px rgba(212, 175, 55, 0.12);
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+
+#wizard-chess-stage .checkmate-banner::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+#wizard-chess-stage .checkmate-ornament {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(212, 175, 55, 0.85);
+  margin-bottom: 4px;
+}
+
+#wizard-chess-stage .checkmate-crown {
+  font-size: 1.85rem;
+  line-height: 1;
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(245, 215, 110, 0.75);
+  margin-bottom: 4px;
+}
+
+#wizard-chess-stage .checkmate-title {
+  font-family: 'Cinzel', 'Georgia', 'Times New Roman', serif;
+  font-size: 2.35rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff6d1 0%, #f5d76e 48%, #b8891e 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85));
+  margin: 2px 0 6px;
+}
+
+#wizard-chess-stage .checkmate-rule {
+  width: 72%;
+  height: 1px;
+  margin: 8px auto 10px;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.85) 50%, transparent 100%);
+}
+
+#wizard-chess-stage .checkmate-subtitle {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f0ece1;
+  margin-bottom: 14px;
+}
+
+#wizard-chess-stage .checkmate-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#wizard-chess-stage .checkmate-btn {
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(212, 175, 55, 0.62);
+  color: var(--gold-bright);
+  padding: 7px 16px;
+  border-radius: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+#wizard-chess-stage .checkmate-btn:hover {
+  background: rgba(212, 175, 55, 0.30);
+  border-color: var(--gold-bright);
+  transform: translateY(-1px);
+}
+
+#wizard-chess-stage .checkmate-btn.secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--muted);
+}
+
+#wizard-chess-stage .checkmate-btn.secondary:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Initial Loading Overlay for Wizard Chess */
+#chess-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(circle at center, #111622 0%, #06080d 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  transition: opacity 0.45s ease;
+}
+
+#chess-loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#wizard-chess-stage .loader-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+#wizard-chess-stage .loader-bar-wrap {
+  width: 260px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+}
+
+#wizard-chess-stage .loader-bar {
+  height: 100%;
+  width: 15%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+  transition: width 0.25s ease;
+}
+
+#chess-loader-text {
+  font-size: 0.82rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+#wizard-chess-stage .mobile-controls-trigger,
+#wizard-chess-stage .mobile-sheet-backdrop,
+#wizard-chess-stage .mobile-sheet-handle-wrap,
+#wizard-chess-stage .mobile-sheet-header,
+#wizard-chess-stage .mobile-sheet-section-label,
+#wizard-chess-stage .mobile-sheet-hint,
+#wizard-chess-stage .mobile-only-restore-ui {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  #wizard-chess-stage #hud-top {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 30;
+    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #wizard-chess-stage #hud-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  #wizard-chess-stage .gk-sister-pill {
+    display: none;
+  }
+
+  #wizard-chess-stage .brand-pill {
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+
+  #wizard-chess-stage .brand-title {
+    font-size: 0.74rem;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
+  #wizard-chess-stage .status-pill {
+    padding: 7px 11px;
+    font-size: 0.76rem;
+    gap: 7px;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  #wizard-chess-stage #turn-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #wizard-chess-stage .mode-badge {
+    display: none;
+  }
+
+  #wizard-chess-stage .mobile-controls-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-color: var(--hud-border);
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+
+  body.cinematic-ui-hidden #wizard-chess-stage .mobile-only-restore-ui {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 22;
+    min-height: 38px;
+    padding: 7px 14px;
+    border-color: var(--hud-border);
+    color: var(--gold-bright);
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage .mobile-sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    background: rgba(4, 6, 11, 0.58);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+  }
+
+  #wizard-chess-stage .mobile-sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage #hud-right {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 29;
+    background: linear-gradient(180deg, rgba(14, 18, 28, 0.96) 0%, rgba(8, 10, 16, 0.98) 100%);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 22px 22px 0 0;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.82);
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 82vh;
+    overflow-y: auto;
+    pointer-events: none;
+    transform: translateY(105%);
+    opacity: 0;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.22s ease;
+  }
+
+  #wizard-chess-stage #hud-right.mobile-sheet-open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage .mobile-sheet-handle-wrap {
+    grid-column: span 6;
+    display: flex;
+    justify-content: center;
+    padding: 6px 0 6px;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage .mobile-sheet-handle {
+    width: 42px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.45);
+  }
+
+  #wizard-chess-stage .mobile-sheet-header {
+    grid-column: span 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage .mobile-sheet-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  #wizard-chess-stage .mobile-sheet-close {
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    background: rgba(212, 175, 55, 0.14);
+    color: var(--gold-bright);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  #wizard-chess-stage .mobile-sheet-section-label {
+    grid-column: span 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 4px 2px 2px;
+  }
+
+  #wizard-chess-stage .mobile-sheet-section-sub {
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: rgba(245, 215, 110, 0.78);
+  }
+
+  #wizard-chess-stage #hud-right .hud-divider {
+    display: none;
+  }
+
+  #wizard-chess-stage #hud-right .hud-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+    padding: 10px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  #wizard-chess-stage #btn-side-toggle,
+  #wizard-chess-stage #btn-ai-move,
+  #wizard-chess-stage #btn-reset {
+    grid-column: span 2;
+  }
+
+  #wizard-chess-stage #btn-cam-player,
+  #wizard-chess-stage #btn-cam-top,
+  #wizard-chess-stage #btn-cam-side,
+  #wizard-chess-stage #btn-cam-wide,
+  #wizard-chess-stage #btn-sound-toggle,
+  #wizard-chess-stage #btn-hide-ui {
+    grid-column: span 3;
+  }
+
+  #wizard-chess-stage .mobile-sheet-hint {
+    grid-column: span 6;
+    display: block;
+    margin-top: 2px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(212, 175, 55, 0.18);
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  #wizard-chess-stage .mobile-sheet-hint strong {
+    color: var(--gold-bright);
+    font-weight: 600;
+  }
+
+  #wizard-chess-stage #hud-bottom {
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 8;
+    justify-content: center;
+  }
+
+  #wizard-chess-stage #controls-hint {
+    display: none;
+  }
+
+  #wizard-chess-stage #checkmate-overlay {
+    padding-top: 64px;
+  }
+
+  #wizard-chess-stage .checkmate-banner {
+    min-width: 0;
+    width: calc(100vw - 24px);
+    max-width: 420px;
+    padding: 18px 18px 16px;
+  }
+
+  #wizard-chess-stage .checkmate-title {
+    font-size: 1.65rem;
+    letter-spacing: 0.16em;
+  }
+
+  #wizard-chess-stage .checkmate-subtitle {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+}
+
 

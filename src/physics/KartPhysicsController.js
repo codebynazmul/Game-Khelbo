@@ -750,7 +750,7 @@ export async function createKartPhysicsController(splineData, manifest, roadGeo)
   // Pure Grip Racing (W/A/S/D or Arrow Keys only, plus P for Autopilot and R for Reset)
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('keydown', (e) => {
-      if (!document.body.classList.contains('in-game-mode')) return;
+      if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const code = e.code;
