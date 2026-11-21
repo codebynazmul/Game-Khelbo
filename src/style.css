@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   --bg-glass: rgba(14, 16, 24, 0.72);
   --bg-glass-strong: rgba(10, 12, 19, 0.88);
@@ -3657,6 +3659,49 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
     font-size: 0.8rem;
     letter-spacing: 0.08em;
   }
+}
+
+/* ============================================================================
+   GAME #3: CHOR DAKAT POLICE BABU (চোর ডাকাত পুলিশ বাবু) PORTAL CARD & STAGE
+   ============================================================================ */
+.chor-dakat-card-art {
+  background: radial-gradient(circle at 50% 48%, #4a2a18 0%, #24140d 62%, #140b07 100%);
+}
+
+.chor-dakat-alpona-ring {
+  border-color: rgba(245, 158, 11, 0.58);
+  box-shadow:
+    0 0 24px rgba(245, 158, 11, 0.52),
+    inset 0 0 18px rgba(239, 68, 68, 0.28);
+}
+
+.chor-dakat-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 90;
+  overflow: hidden;
+  background: #1A0F0A;
+  color: #FDF8F0;
+}
+
+#chor-dakat-react-root {
+  width: 100%;
+  height: 100%;
+}
+
+.chor-dakat-stage .font-serif-display {
+  font-family: 'Fraunces', 'Hind Siliguri', Georgia, serif;
+}
+
+.chor-dakat-stage .font-bangla {
+  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+}
+
+.chor-dakat-stage .font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 

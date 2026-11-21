@@ -18,6 +18,7 @@ import { buildRoomEnvironment } from './scene/RoomEnvironmentBuilder.js';
 import { createKartPhysicsController } from './physics/KartPhysicsController.js';
 import { createWebAudioSynth } from './audio/WebAudioSynth.js';
 import { initWizardChess } from './chess/wizardChessEngine.js';
+import { mountChorDakatGame } from './chordakat/ChorDakatApp.tsx';
 
 async function initApp() {
   const container = document.getElementById('canvas-container');
@@ -3282,10 +3283,11 @@ async function initApp() {
 // ---------------------------------------------------------------------------
 // GAME KHELBO PORTAL HOMEPAGE CONTROLLER (CrazyGames-Style Multi-Game 3D Portal)
 // Game #1: Desk Racer
-// Game #2: Wizard Chess 3D
+// Game #2: Wizard Chess 3D & Game #3: Chor Dakat Police Babu
 // ---------------------------------------------------------------------------
 let deskRacerBooted = false;
 let wizardChessBooted = false;
+let chorDakatBooted = false;
 
 function enterDeskRacerGame(preselectedMode) {
   if (window.__wizardChessControl) {
@@ -3294,8 +3296,10 @@ function enterDeskRacerGame(preselectedMode) {
   const portalHome = document.getElementById('portal-home-view');
   const deskStage = document.getElementById('desk-racer-stage');
   const chessStage = document.getElementById('wizard-chess-stage');
+  const chorDakatStage = document.getElementById('chor-dakat-stage');
   if (portalHome) portalHome.classList.add('hidden');
   if (chessStage) chessStage.classList.add('hidden');
+  if (chorDakatStage) chorDakatStage.classList.add('hidden');
   if (deskStage) deskStage.classList.remove('hidden');
   document.body.classList.add('in-game-mode');
   document.body.classList.remove('cinematic-ui-hidden');
@@ -3324,8 +3328,10 @@ function enterWizardChessGame() {
   const portalHome = document.getElementById('portal-home-view');
   const deskStage = document.getElementById('desk-racer-stage');
   const chessStage = document.getElementById('wizard-chess-stage');
+  const chorDakatStage = document.getElementById('chor-dakat-stage');
   if (portalHome) portalHome.classList.add('hidden');
   if (deskStage) deskStage.classList.add('hidden');
+  if (chorDakatStage) chorDakatStage.classList.add('hidden');
   if (chessStage) chessStage.classList.remove('hidden');
   document.body.classList.add('in-game-mode');
   document.body.classList.remove('cinematic-ui-hidden');
@@ -3343,6 +3349,34 @@ function enterWizardChessGame() {
   }
 }
 
+function enterChorDakatGame() {
+  if (window.__deskRacerControl) {
+    window.__deskRacerControl.onExitToHome();
+  }
+  if (window.__wizardChessControl) {
+    window.__wizardChessControl.onExitToHome();
+  }
+  const portalHome = document.getElementById('portal-home-view');
+  const deskStage = document.getElementById('desk-racer-stage');
+  const chessStage = document.getElementById('wizard-chess-stage');
+  const chorDakatStage = document.getElementById('chor-dakat-stage');
+  if (portalHome) portalHome.classList.add('hidden');
+  if (deskStage) deskStage.classList.add('hidden');
+  if (chessStage) chessStage.classList.add('hidden');
+  if (chorDakatStage) chorDakatStage.classList.remove('hidden');
+  document.body.classList.add('in-game-mode');
+  document.body.classList.remove('cinematic-ui-hidden');
+  document.body.dataset.activeGame = 'chor-dakat';
+
+  if (!chorDakatBooted) {
+    chorDakatBooted = true;
+    const mountRoot = document.getElementById('chor-dakat-react-root');
+    if (mountRoot) {
+      mountChorDakatGame(mountRoot, exitToPortalHome);
+    }
+  }
+}
+
 function exitToPortalHome() {
   if (window.__deskRacerControl) {
     window.__deskRacerControl.onExitToHome();
@@ -3353,10 +3387,12 @@ function exitToPortalHome() {
   const portalHome = document.getElementById('portal-home-view');
   const deskStage = document.getElementById('desk-racer-stage');
   const chessStage = document.getElementById('wizard-chess-stage');
+  const chorDakatStage = document.getElementById('chor-dakat-stage');
   document.body.classList.remove('in-game-mode', 'cinematic-ui-hidden');
   document.body.dataset.activeGame = '';
   if (deskStage) deskStage.classList.add('hidden');
   if (chessStage) chessStage.classList.add('hidden');
+  if (chorDakatStage) chorDakatStage.classList.add('hidden');
   if (portalHome) portalHome.classList.remove('hidden');
 }
 
@@ -3466,6 +3502,23 @@ function setupPortalHomepage() {
     });
   });
 
+  // All triggers that enter Chor Dakat Police Babu when clicked
+  const chorDakatTriggers = document.querySelectorAll('[data-launch-chor-dakat]');
+  chorDakatTriggers.forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('a[href]')) return;
+      e.preventDefault();
+      enterChorDakatGame();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        if (e.target && e.target.closest && e.target.closest('a[href]')) return;
+        e.preventDefault();
+        enterChorDakatGame();
+      }
+    });
+  });
+
   // Back to GAME KHELBO Homepage buttons inside either game's HUD / dialogs
   const backButtons = document.querySelectorAll('[data-back-to-portal]');
   backButtons.forEach((btn) => {
@@ -3520,7 +3573,7 @@ function setupPortalHomepage() {
         b.classList.toggle('active', isAll);
       });
       if (sectionHeading) {
-        sectionHeading.textContent = 'All Games on GAME KHELBO (2)';
+        sectionHeading.textContent = 'All Games on GAME KHELBO (3)';
       }
       filterPortalGames();
       if (searchInput) searchInput.focus();
@@ -3533,7 +3586,7 @@ function setupPortalHomepage() {
       navItems.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       activeCategoryFilter = btn.getAttribute('data-cat-filter') || 'all';
-      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (2)';
+      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (3)';
       if (sectionHeading) {
         sectionHeading.textContent = label;
       }
@@ -3541,10 +3594,12 @@ function setupPortalHomepage() {
     });
   });
 
-  // Support direct screenshot or ?play=1 / ?game=chess query parameter if present
+  // Support direct screenshot or ?play=1 / ?game=chess / ?game=chordakat query parameter if present
   const params = new URLSearchParams(window.location.search);
   if (params.get('game') === 'chess') {
     enterWizardChessGame();
+  } else if (params.get('game') === 'chordakat') {
+    enterChorDakatGame();
   } else if (params.get('screenshot') === '1' || params.get('play') === '1') {
     enterDeskRacerGame();
   }
