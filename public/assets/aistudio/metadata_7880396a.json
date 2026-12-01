@@ -1,6 +1,0 @@
-{
-  "name": "Chor Dakat Police Babu — চোর ডাকাত পুলিশ বাবু",
-  "description": "Traditional South Asian paper-chit party game reimagined in 3D tabletop & complete Android Jetpack Compose source suite.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

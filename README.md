@@ -172,7 +172,7 @@ Desk Racer also sets up a Rapier world and colliders, but does not step the simu
 ├── public/assets/
 │   ├── audio/                    # Desk Racer sound samples
 │   ├── data/                     # Track spline and desk layout
-│   └── aistudio/                 # Site images and archived AI Studio files
+│   └── aistudio/                 # Site images
 ├── vite.config.ts
 └── vercel.json
 ```
@@ -216,7 +216,7 @@ If a model can't be loaded, the game uses a version generated in code. Fonts com
 
 For another static host, run `npm run build` and upload `dist/`. Serve it from the domain root because asset URLs start with `/`.
 
-Everything in `public/` is included in the deployed site, including the archived files in `public/assets/aistudio/`. Don't put private files there.
+Everything in `public/` is included in the deployed site. Don't put private files there.
 
 ## Known limitations
 
