@@ -53,7 +53,7 @@ No API keys or environment variables are needed.
 
 ### Direct links
 
-Add a query string to the site URL to skip the homepage:
+Opening a game adds its query string to the URL, so you can copy the link. The browser's Back and Forward buttons move between the homepage and games. These links skip the homepage:
 
 | URL | Opens |
 | --- | --- |
@@ -177,7 +177,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 ### How it fits together
 
-- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. There is no router.
+- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. There is no router library: `navigateTo()` updates the URL, and `popstate` handles Back and Forward.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
 - Chor Dakat Police Babu mounts as a React app inside its container.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
@@ -193,7 +193,7 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 1. Add a game card and a hidden game container to `index.html`. Set the card's `data-game-cat` and `data-game-keywords` for filtering and search.
 2. Put the game code in its own folder under `src/`.
-3. In `src/main.js`, add an enter function, connect its launch buttons, and hide the new container in the other enter functions and `exitToPortalHome()`.
+3. In `src/main.js`, add an enter function, add the game to `GAME_LINKS`, `gameFromUrl()` and `showGame()`, connect its launch buttons to `navigateTo()`, and hide the new container in the other enter functions and `exitToPortalHome()`.
 4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game when the player leaves.
 5. Update the game and category counts in `index.html` and `src/main.js`.
 

@@ -3001,7 +3001,7 @@ function showGameStartError(stage) {
   homeBtn.type = 'button';
   homeBtn.className = 'gk-back-home-btn';
   homeBtn.textContent = 'HOME';
-  homeBtn.addEventListener('click', exitToPortalHome);
+  homeBtn.addEventListener('click', () => navigateTo(''));
   panel.append(message, reloadBtn, homeBtn);
   stage.appendChild(panel);
 }
@@ -3095,7 +3095,7 @@ function enterChorDakatGame() {
     chorDakatBooted = true;
     const mountRoot = document.getElementById('chor-dakat-react-root');
     if (mountRoot) {
-      mountChorDakatGame(mountRoot, exitToPortalHome);
+      mountChorDakatGame(mountRoot, () => navigateTo(''));
     }
   }
 }
@@ -3186,6 +3186,38 @@ function setupWizardChessMobileSheet() {
   }
 }
 
+const GAME_LINKS = {
+  'desk-racer': ['play', '1'],
+  'wizard-chess': ['game', 'chess'],
+  'chor-dakat': ['game', 'chordakat'],
+};
+
+// Returns '' for the home page.
+function gameFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('game') === 'chess') return 'wizard-chess';
+  if (params.get('game') === 'chordakat') return 'chor-dakat';
+  if (params.get('screenshot') === '1' || params.get('play') === '1') return 'desk-racer';
+  return '';
+}
+
+function showGame(game, mode) {
+  if (game === 'desk-racer') enterDeskRacerGame(mode);
+  else if (game === 'wizard-chess') enterWizardChessGame();
+  else if (game === 'chor-dakat') enterChorDakatGame();
+  else exitToPortalHome();
+}
+
+// Adds a history entry. Other query options, such as ?cam=2, stay in the link.
+function navigateTo(game, mode) {
+  const url = new URL(window.location.href);
+  ['game', 'play', 'screenshot'].forEach((name) => url.searchParams.delete(name));
+  url.hash = '';
+  if (game) url.searchParams.set(...GAME_LINKS[game]);
+  if (url.href !== window.location.href) window.history.pushState(null, '', url);
+  showGame(game, mode);
+}
+
 function setupPortalHomepage() {
   setupWizardChessMobileSheet();
 
@@ -3196,14 +3228,14 @@ function setupPortalHomepage() {
       if (e.target && e.target.closest && e.target.closest('a[href]')) return;
       e.preventDefault();
       const mode = el.getAttribute('data-launch-mode') || null;
-      enterDeskRacerGame(mode);
+      navigateTo('desk-racer', mode);
     });
     el.addEventListener('keydown', (e) => {
       if (e.code === 'Enter' || e.code === 'Space') {
         if (e.target && e.target.closest && e.target.closest('a[href]')) return;
         e.preventDefault();
         const mode = el.getAttribute('data-launch-mode') || null;
-        enterDeskRacerGame(mode);
+        navigateTo('desk-racer', mode);
       }
     });
   });
@@ -3214,13 +3246,13 @@ function setupPortalHomepage() {
     el.addEventListener('click', (e) => {
       if (e.target && e.target.closest && e.target.closest('a[href]')) return;
       e.preventDefault();
-      enterWizardChessGame();
+      navigateTo('wizard-chess');
     });
     el.addEventListener('keydown', (e) => {
       if (e.code === 'Enter' || e.code === 'Space') {
         if (e.target && e.target.closest && e.target.closest('a[href]')) return;
         e.preventDefault();
-        enterWizardChessGame();
+        navigateTo('wizard-chess');
       }
     });
   });
@@ -3231,13 +3263,13 @@ function setupPortalHomepage() {
     el.addEventListener('click', (e) => {
       if (e.target && e.target.closest && e.target.closest('a[href]')) return;
       e.preventDefault();
-      enterChorDakatGame();
+      navigateTo('chor-dakat');
     });
     el.addEventListener('keydown', (e) => {
       if (e.code === 'Enter' || e.code === 'Space') {
         if (e.target && e.target.closest && e.target.closest('a[href]')) return;
         e.preventDefault();
-        enterChorDakatGame();
+        navigateTo('chor-dakat');
       }
     });
   });
@@ -3248,7 +3280,7 @@ function setupPortalHomepage() {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      exitToPortalHome();
+      navigateTo('');
     });
   });
 
@@ -3317,15 +3349,13 @@ function setupPortalHomepage() {
     });
   });
 
-  // Support direct screenshot or ?play=1 / ?game=chess / ?game=chordakat query parameter if present
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('game') === 'chess') {
-    enterWizardChessGame();
-  } else if (params.get('game') === 'chordakat') {
-    enterChorDakatGame();
-  } else if (params.get('screenshot') === '1' || params.get('play') === '1') {
-    enterDeskRacerGame();
-  }
+  // Open the game named in the link, and follow the browser's Back and Forward buttons.
+  const showGameFromUrl = () => {
+    const game = gameFromUrl();
+    if (game !== (document.body.dataset.activeGame || '')) showGame(game);
+  };
+  window.addEventListener('popstate', showGameFromUrl);
+  showGameFromUrl();
 }
 
 setupPortalHomepage();
