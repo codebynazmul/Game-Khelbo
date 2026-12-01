@@ -165,7 +165,7 @@ Desk Racer also sets up a Rapier world and colliders, but does not step the simu
 │   │   ├── wizardChessEngine.js  # Chess scene, rules, AI and input
 │   │   └── wizardChessAudio.js   # Chess sound effects
 │   └── chordakat/
-│       ├── ChorDakatApp.tsx      # Game flow, interface and room lobby
+│       ├── ChorDakatApp.tsx      # Game flow and interface
 │       ├── game/                 # Rules, bots, translations, storage and audio
 │       ├── components/           # 2.5D and 3D tables, icons and dialogs
 │       └── android/              # Sample Kotlin code shown in the game
@@ -220,7 +220,6 @@ Everything in `public/` is included in the deployed site. Don't put private file
 
 ## Known limitations
 
-- **Room codes don't provide online play.** Chor Dakat rooms use `BroadcastChannel`, which only connects tabs in the same browser on the same site. Lobby joins are shared, but match starts and moves are not. Matches with more than one human seat can't move past the peek step. Entering an unknown code opens a simulated lobby instead of showing an error. Online play needs a shared backend.
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
 - **Chor Dakat has no background music.** The ambience setting is saved, but no music is implemented.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.

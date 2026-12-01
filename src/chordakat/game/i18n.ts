@@ -45,7 +45,6 @@ export interface I18nStrings {
   androidSource: string;
   editNameBtn: string;
   playVsBots: string;
-  onlineMultiplayer: string;
   setupMatch: string;
   roundLabel: string;
   scoreLabel: string;
@@ -53,26 +52,17 @@ export interface I18nStrings {
   holdToPeek: string;
   peekingNow: string;
   confirmPeek: string;
-  waitingOthersPeek: string;
   babuCommandBanner: string;
   orderInvestigation: string;
   policeTurnBot: string;
   policeTurnHuman: string;
-  policeTurnOtherHuman: string;
   chorCaughtTitle: string;
   chorEscapedTitle: string;
   viewScoreboard: string;
   nextRound: string;
   finishMatch: string;
-  onlineLobbyTitle: string;
-  onlineLobbySub: string;
   roleLockedNotice: string;
-  your6DigitCode: string;
-  joinWithCodeLabel: string;
-  joinRoomBtn: string;
   roundsCount: string;
-  startOnlineMatchBtn: string;
-  modeLabel: string;
   timerToggle: string;
   startConfiguredMatch: string;
   clearHistory: string;
@@ -102,7 +92,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     androidSource: 'Android Kotlin Source',
     editNameBtn: 'Edit Name',
     playVsBots: '▶ Play vs AI Bots',
-    onlineMultiplayer: '🌐 6-Digit Multiplayer',
     setupMatch: '⚙️ Match Setup',
     roundLabel: 'ROUND',
     scoreLabel: 'YOUR SCORE',
@@ -110,27 +99,17 @@ export const STRINGS: Record<Language, I18nStrings> = {
     holdToPeek: 'Hold to Peek Your Chit',
     peekingNow: 'Peeking at Chit...',
     confirmPeek: 'I Saw My Role · Continue',
-    waitingOthersPeek: 'Waiting for Others...',
     babuCommandBanner: '"Police! Catch the Chor!"',
     orderInvestigation: 'Order Police Investigation',
     policeTurnBot: 'is inspecting the two suspects...',
     policeTurnHuman: 'You are Police! Tap the Chor below or on the table:',
-    policeTurnOtherHuman: 'is choosing which suspect is the Chor...',
     chorCaughtTitle: '🎉 Chor Caught Red-Handed! (+800 Police)',
     chorEscapedTitle: '💨 Chor Escaped with the Loot! (+800 Chor)',
     viewScoreboard: 'View Round Scoreboard',
     nextRound: 'Deal Next Round Chits',
     finishMatch: 'View Final Podium',
-    onlineLobbyTitle: 'Online Multiplayer · 6-Digit Room Code',
-    onlineLobbySub:
-      '1st player gets a 6-digit code. Friends enter the same code to join; unjoined seats are auto-filled by AI Bots!',
     roleLockedNotice: 'Role is dealt by chit & cannot be changed',
-    your6DigitCode: 'Your 6-Digit Room Code',
-    joinWithCodeLabel: "Have a Friend's 6-Digit Code?",
-    joinRoomBtn: 'Join Room',
     roundsCount: 'Match Length',
-    startOnlineMatchBtn: 'Start Multiplayer Table',
-    modeLabel: 'Game Mode',
     timerToggle: '15s Police Decision Timer',
     startConfiguredMatch: 'Start Match →',
     clearHistory: 'Clear History',
@@ -158,7 +137,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     androidSource: 'Android Kotlin কোড',
     editNameBtn: 'নাম পরিবর্তন',
     playVsBots: '▶ এআই বটের সাথে খেলুন',
-    onlineMultiplayer: '🌐 ৬-ডিজিট মাল্টিপ্লেয়ার',
     setupMatch: '⚙️ ম্যাচ সেটআপ',
     roundLabel: 'রাউন্ড',
     scoreLabel: 'আপনার স্কোর',
@@ -166,27 +144,17 @@ export const STRINGS: Record<Language, I18nStrings> = {
     holdToPeek: 'চিরকুট দেখতে চেপে ধরুন',
     peekingNow: 'চিরকুট দেখা হচ্ছে...',
     confirmPeek: 'দেখেছি · পরের ধাপ',
-    waitingOthersPeek: 'অন্যদের অপেক্ষায়...',
     babuCommandBanner: '"পুলিশ! চোরকে খুঁজে বের করো!"',
     orderInvestigation: 'পুলিশকে তদন্তের আদেশ দিন',
     policeTurnBot: 'সন্দেহভাজনদের পর্যবেক্ষণ করছে...',
     policeTurnHuman: 'আপনি পুলিশ! নিচের বা টেবিলের চোরকে চিহ্নিত করুন:',
-    policeTurnOtherHuman: 'কে চোর তা নির্বাচন করছেন...',
     chorCaughtTitle: '🎉 চোর হাতেনাতে ধরা পড়েছে! (+৮০০ পুলিশ)',
     chorEscapedTitle: '💨 চোর পালিয়ে গেছে! (+৮০০ চোর)',
     viewScoreboard: 'রাউন্ড স্কোরবোর্ড দেখুন',
     nextRound: 'পরবর্তী রাউন্ডের চিরকুট দিন',
     finishMatch: 'চূড়ান্ত ফলাফল দেখুন',
-    onlineLobbyTitle: 'অনলাইন মাল্টিপ্লেয়ার · ৬ সংখ্যার রুম কোড',
-    onlineLobbySub:
-      '১ম খেলোয়াড় ৬ সংখ্যার কোড পাবেন। বন্ধুরা একই কোড দিয়ে যোগ দেবে; ফাঁকা আসনে এআই বট খেলবে!',
     roleLockedNotice: 'চরিত্র চিরকুটের মাধ্যমে নির্ধারিত এবং পরিবর্তনযোগ্য নয়',
-    your6DigitCode: 'আপনার ৬-সংখ্যার রুম কোড',
-    joinWithCodeLabel: 'বন্ধুর ৬-সংখ্যার কোড আছে?',
-    joinRoomBtn: 'রুমে যোগ দিন',
     roundsCount: 'রাউন্ড সংখ্যা',
-    startOnlineMatchBtn: 'মাল্টিপ্লেয়ার ম্যাচ শুরু করুন',
-    modeLabel: 'গেম মোড',
     timerToggle: '১৫ সেকেন্ডের পুলিশ টাইমার',
     startConfiguredMatch: 'ম্যাচ শুরু করুন →',
     clearHistory: 'ইতিহাস মুছুন',

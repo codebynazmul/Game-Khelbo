@@ -160,10 +160,7 @@ export const Canvas25DTabletop: React.FC<Canvas25DTabletopProps> = ({
         mState.suspectPlayerIds.includes(hitPid)
       ) {
         const policePlayer = mState.players[mState.policePlayerId];
-        const canHumanGuess =
-          !policePlayer?.isBot &&
-          (mState.mode !== 'ONLINE_MULTIPLAYER' || mState.policePlayerId === myPid);
-        if (canHumanGuess) {
+        if (!policePlayer?.isBot) {
           const zone = hitZones.find((z) => z.playerId === hitPid);
           if (zone) {
             rippleX = zone.x;
