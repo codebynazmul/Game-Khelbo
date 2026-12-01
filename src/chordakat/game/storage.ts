@@ -1,4 +1,4 @@
-import { BotDifficulty, GameMode, MatchState, Role, getLeaderboard } from './engine';
+import { BotDifficulty, GameMode, MatchState, Role, RoundPhase, getLeaderboard } from './engine';
 import { Language } from './i18n';
 
 export interface AppSettings {
@@ -69,11 +69,53 @@ export function saveSettings(settings: AppSettings): void {
   }
 }
 
+// Saved data can be old or damaged, so check everything the game reads before using it.
+export function isResumableMatch(value: unknown): value is MatchState {
+  const m = value as MatchState | null;
+  const isSeat = (id: unknown) => [0, 1, 2, 3].includes(id as number);
+  return (
+    typeof m === 'object' &&
+    m !== null &&
+    m.mode === GameMode.VS_BOTS &&
+    m.phase !== RoundPhase.MATCH_OVER &&
+    Object.values(RoundPhase).includes(m.phase) &&
+    Object.values(BotDifficulty).includes(m.difficulty) &&
+    [m.totalRounds, m.currentRound, m.timerSecondsRemaining].every(Number.isFinite) &&
+    Array.isArray(m.players) &&
+    m.players.length === 4 &&
+    m.players.every(
+      (p, i) =>
+        p?.id === i &&
+        p.isBot === i > 0 &&
+        [p.name, p.nameBn, p.avatarId].every((text) => typeof text === 'string')
+    ) &&
+    Object.values(Role).every((role) =>
+      [0, 1, 2, 3].some((id) => m.currentRoles?.[id] === role)
+    ) &&
+    m.currentRoles[m.babuPlayerId] === Role.BABU &&
+    m.currentRoles[m.policePlayerId] === Role.POLICE &&
+    Array.isArray(m.suspectPlayerIds) &&
+    m.suspectPlayerIds.length === 2 &&
+    m.suspectPlayerIds.every(
+      (id) => isSeat(id) && id !== m.babuPlayerId && id !== m.policePlayerId
+    ) &&
+    m.suspectPlayerIds[0] !== m.suspectPlayerIds[1] &&
+    [0, 1, 2, 3].every(
+      (id) => Number.isFinite(m.totalScores?.[id]) && Number.isFinite(m.behavioralTells?.[id])
+    ) &&
+    Array.isArray(m.peekedPlayers) &&
+    Array.isArray(m.roundHistory) &&
+    m.roundHistory.every((r) => Boolean(r?.rolesByPlayer)) &&
+    (m.phase !== RoundPhase.ROUND_RESULT || Boolean(m.lastRoundResult?.pointsAwarded))
+  );
+}
+
 export function loadActiveMatchState(): MatchState | null {
   try {
     const raw = localStorage.getItem(ACTIVE_MATCH_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as MatchState;
+    const parsed: unknown = JSON.parse(raw);
+    return isResumableMatch(parsed) ? parsed : null;
   } catch {
     return null;
   }

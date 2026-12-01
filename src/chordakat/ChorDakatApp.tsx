@@ -64,18 +64,19 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
   const [shellState, setShellState] = useState<'title' | 'playing' | 'paused' | 'gameover'>('title');
 
-  const [matchState, setMatchState] = useState<MatchState>(() => {
-    const saved = loadActiveMatchState();
-    if (saved && saved.phase !== RoundPhase.MATCH_OVER) {
-      return saved;
-    }
-    return createNewMatch({
-      mode: GameMode.VS_BOTS,
-      difficulty: loadSettings().botDifficulty,
-      totalRounds: loadSettings().defaultRounds,
-      timerEnabled: loadSettings().timerEnabled,
-    });
-  });
+  const [savedMatch] = useState(loadActiveMatchState);
+  const [hasStartedMatch, setHasStartedMatch] = useState(savedMatch !== null);
+  const [matchState, setMatchState] = useState<MatchState>(
+    () =>
+      savedMatch ??
+      createNewMatch({
+        mode: GameMode.VS_BOTS,
+        difficulty: settings.botDifficulty,
+        totalRounds: settings.defaultRounds,
+        timerEnabled: settings.timerEnabled,
+      })
+  );
+  const canContinue = hasStartedMatch && matchState.phase !== RoundPhase.MATCH_OVER;
 
   const lang = settings.language;
   const s = STRINGS[lang];
@@ -91,8 +92,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   }, [settings]);
 
   useEffect(() => {
-    saveActiveMatchState(matchState);
-  }, [matchState]);
+    if (hasStartedMatch) saveActiveMatchState(matchState);
+  }, [matchState, hasStartedMatch]);
 
   const handleUpdateSettings = useCallback((partial: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
@@ -145,6 +146,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
         players: customConfig?.players ?? defaultVsBotsPlayers,
       });
       setMatchState(nextMatch);
+      setHasStartedMatch(true);
       audioHaptics.playShuffle();
     },
     [
@@ -274,7 +276,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       if (shellState === 'title') {
         if (e.code === 'Enter' || e.code === 'Space') {
           e.preventDefault();
-          startMatchWithMode(GameMode.VS_BOTS);
+          if (canContinue) setShellState('playing');
+          else startMatchWithMode(GameMode.VS_BOTS);
         }
         return;
       }
@@ -347,6 +350,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   }, [
     shellState,
     activeModal,
+    canContinue,
     matchState,
     settings.soundEnabled,
     settings.language,
@@ -543,6 +547,15 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
             </div>
 
             <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+              {canContinue && (
+                <button
+                  type="button"
+                  onClick={() => setShellState('playing')}
+                  className="sm:col-span-2 min-h-[52px] px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#052E16] font-bold text-base shadow-xl transition-transform active:scale-98 whitespace-nowrap"
+                >
+                  {s.resumeGame}
+                </button>
+              )}
               <button
                 type="button"
                 data-start="true"

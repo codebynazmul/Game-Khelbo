@@ -122,11 +122,11 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 - **Match setup:** 3, 5 or 10 rounds, three bot difficulties and an optional 15-second Police timer. If time runs out, a suspect is picked at random.
 - **Table:** switch between 2.5D icons and 3D figurines.
 - **Player options:** edit names, switch language, and control sound and vibration.
-- **Saved data:** settings, the current match and the last 30 completed matches are kept in the browser's `localStorage`.
+- **Saved data:** settings, the current match (choose **Resume Match** on the title screen) and the last 30 completed matches are kept in the browser's `localStorage`.
 
 | Key | Action |
 | --- | --- |
-| `Enter` / `Space` | Start a bot match from the title screen |
+| `Enter` / `Space` | Continue the saved match, or start a new one, from the title screen |
 | Hold `Space` | Peek at your chit |
 | `1` / `2` | Choose a suspect when you are Police |
 | `P` / `Esc` | Pause / resume |
