@@ -1,6 +1,5 @@
 import * as THREE_NS from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createWizardChessAudio } from './wizardChessAudio.js';
 
@@ -272,26 +271,6 @@ export function initWizardChess() {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
-  }
-
-  function stripIcosphereSparksFromFlameGeometry(geometry) {
-    if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
-    const pos = geometry.attributes.position;
-    if (geometry.index) {
-      const idx = geometry.index.array;
-      for (let i = 0; i < idx.length; i += 3) {
-        const i0 = idx[i];
-        const i1 = idx[i + 1];
-        const i2 = idx[i + 2];
-        const minY = Math.min(pos.getY(i0), pos.getY(i1), pos.getY(i2));
-        if (minY > 1.25) {
-          idx[i] = 0;
-          idx[i + 1] = 0;
-          idx[i + 2] = 0;
-        }
-      }
-      geometry.index.needsUpdate = true;
-    }
   }
 
   // =========================================================================
@@ -752,9 +731,6 @@ export function initWizardChess() {
     flameMidShader,
     flameOuterShader,
     charredEmberLogsShader,
-    cathedralWallMats,
-    cathedralColumnMats,
-    cathedralFloorMats,
     applyCathedralStoneRealismShader
   ) {
     const root = new THREE.Group();
@@ -769,7 +745,6 @@ export function initWizardChess() {
       metalness: 0.04
     });
     applyCathedralStoneRealismShader(floorMat, true);
-    cathedralFloorMats.push(floorMat);
 
     const wallMat = new THREE.MeshStandardMaterial({
       name: 'Gothic_Ashlar_Wall',
@@ -778,7 +753,6 @@ export function initWizardChess() {
       metalness: 0.03
     });
     applyCathedralStoneRealismShader(wallMat, false);
-    cathedralWallMats.push(wallMat);
 
     const colMat = new THREE.MeshStandardMaterial({
       name: 'Column_Stone',
@@ -787,7 +761,6 @@ export function initWizardChess() {
       metalness: 0.04
     });
     applyCathedralStoneRealismShader(colMat, false);
-    cathedralColumnMats.push(colMat);
 
     const obsidianAltarMat = new THREE.MeshStandardMaterial({
       name: 'Obsidian_Altar_Mat',
@@ -1184,9 +1157,8 @@ export function initWizardChess() {
   }
 
   // =========================================================================
-  // Asset Loading (Cathedral GLB + 6 Rigged Piece GLBs with Procedural Fallback)
+  // Asset Building (Cathedral + 6 Rigged Pieces)
   // =========================================================================
-  const gltfLoader = new GLTFLoader();
   const pieceTemplates = {};
   const activeMixers = [];
   const shatterDebris = [];
@@ -1244,34 +1216,6 @@ export function initWizardChess() {
   }
 
   buildChessBoardGrid();
-
-  const WALL_STONE_LOOKS = [
-    {
-      name: 'Original Ashlar',
-      fullName: 'Original Ashlar',
-      useOriginalBaked: true,
-      roughness: 0.78,
-      normalScale: 1.18,
-      colNormalScale: 1.06
-    }
-  ];
-
-  const FLOOR_STONE_LOOKS = [
-    {
-      name: 'Abbey Flagstone',
-      fullName: 'Abbey Flagstone',
-      useOriginalBaked: true,
-      roughness: 0.80,
-      metalness: 0.02,
-      normalScale: 1.18
-    }
-  ];
-
-  let currentWallStoneLookIdx = 0;
-  let currentFloorStoneLookIdx = 0;
-  const cathedralWallMats = [];
-  const cathedralColumnMats = [];
-  const cathedralFloorMats = [];
 
   const stoneMicroGrainTex = (() => {
     const size = 128;
@@ -1397,126 +1341,10 @@ export function initWizardChess() {
     mat.needsUpdate = true;
   }
 
-  function setWallStoneLook() {
-    currentWallStoneLookIdx = 0;
-    const cfg = WALL_STONE_LOOKS[0];
-
-    for (const mat of cathedralWallMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.08;
-      mat.roughness = cfg.roughness;
-      mat.metalness = 0.02;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.45;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if (mat.normalScale) mat.normalScale.set(cfg.normalScale, cfg.normalScale);
-      mat.needsUpdate = true;
-    }
-
-    for (const mat of cathedralColumnMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.08;
-      mat.roughness = cfg.roughness;
-      mat.metalness = 0.02;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.48;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if (mat.normalScale) mat.normalScale.set(cfg.colNormalScale, cfg.colNormalScale);
-      mat.needsUpdate = true;
-    }
-
-    return { index: 0, name: cfg.name, fullName: cfg.fullName };
-  }
-
-  function setFloorStoneLook() {
-    currentFloorStoneLookIdx = 0;
-    const cfg = FLOOR_STONE_LOOKS[0];
-
-    for (const mat of cathedralFloorMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.06;
-      mat.roughness = cfg.roughness;
-      mat.metalness = cfg.metalness;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.36;
-      if (mat.normalScale) mat.normalScale.set(cfg.normalScale, cfg.normalScale);
-      mat.needsUpdate = true;
-    }
-
-    return { index: 0, name: cfg.name, fullName: cfg.fullName };
-  }
-
   async function loadAllAssets() {
     const loaderBar = document.getElementById('chess-loader-bar') || document.getElementById('loader-bar');
     const loaderText = document.getElementById('chess-loader-text') || document.getElementById('loader-text');
     const totalItems = PIECE_TYPES.length + 1;
-
-    async function loadGltfModel(baseName) {
-      let arrayBuffer = null;
-      const b64Candidates = [
-        `/assets/glb/${baseName}.glb.gz.b64`,
-        `https://www.gstatic.com/aistudio/starter-apps/wizard-chess/glb/${baseName}.glb.gz.b64`
-      ];
-      for (const url of b64Candidates) {
-        try {
-          const resB64 = await fetch(url);
-          const ct = resB64.headers.get('content-type') || '';
-          if (resB64.ok && !ct.includes('text/html')) {
-            const b64Text = (await resB64.text()).trim();
-            if (b64Text.length > 64 && !b64Text.startsWith('<')) {
-              const binStr = atob(b64Text);
-              const gzBytes = new Uint8Array(binStr.length);
-              for (let i = 0; i < binStr.length; i++) {
-                gzBytes[i] = binStr.charCodeAt(i);
-              }
-              const ds = new DecompressionStream('gzip');
-              const stream = new Blob([gzBytes]).stream().pipeThrough(ds);
-              arrayBuffer = await new Response(stream).arrayBuffer();
-              break;
-            }
-          }
-        } catch (_e) {}
-      }
-
-      if (!arrayBuffer) {
-        const glbCandidates = [
-          `/assets/glb/${baseName}.glb`,
-          `https://www.gstatic.com/aistudio/starter-apps/wizard-chess/glb/${baseName}.glb`
-        ];
-        for (const url of glbCandidates) {
-          try {
-            const resGlb = await fetch(url);
-            const ct = resGlb.headers.get('content-type') || '';
-            if (resGlb.ok && !ct.includes('text/html')) {
-              const buf = await resGlb.arrayBuffer();
-              if (buf && buf.byteLength > 128) {
-                const magic = new Uint8Array(buf, 0, 4);
-                // 'glTF' magic header check
-                if (magic[0] === 0x67 && magic[1] === 0x6c && magic[2] === 0x54 && magic[3] === 0x46) {
-                  arrayBuffer = buf;
-                  break;
-                }
-              }
-            }
-          } catch (_e) {}
-        }
-      }
-
-      if (!arrayBuffer) {
-        throw new Error(`Using procedural 3D asset for ${baseName}`);
-      }
-
-      return new Promise((resolve, reject) => {
-        gltfLoader.parse(arrayBuffer, './assets/glb/', (gltf) => resolve(gltf), (err) => reject(err));
-      });
-    }
 
     let loadedCount = 0;
     function bumpProgress(label) {
@@ -1558,192 +1386,29 @@ export function initWizardChess() {
     });
     const charredEmberLogsShader = createCharredEmberLogsShader();
 
-    // 1. Load Cathedral GLB or build Procedural Gothic Cathedral Sanctum
-    const maxAniso = renderer.capabilities.getMaxAnisotropy() || 8;
-    await new Promise((resolve) => {
-      loadGltfModel('option8_cathedral').then(
-        (gltf) => {
-          const cathedralRoot = gltf.scene;
-          cathedralRoot.position.set(0, 0, -0.65);
+    // Wait a frame between steps so the loading screen can update.
+    const nextFrame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-          cathedralRoot.traverse((child) => {
-            if (!child.isMesh) return;
-            child.receiveShadow = true;
-            const meshName = child.name || '';
-            const mNameFirst = (Array.isArray(child.material) ? child.material[0]?.name : child.material?.name) || '';
+    await nextFrame();
+    scene.add(
+      buildProceduralGothicCathedral(
+        flameCoreShader,
+        flameMidShader,
+        flameOuterShader,
+        charredEmberLogsShader,
+        applyCathedralStoneRealismShader
+      )
+    );
+    bumpProgress('Cathedral Sanctum Summoned...');
+    await nextFrame();
 
-            if (meshName.includes('Brazier_Flame_Core') || mNameFirst.includes('Flame_Core')) {
-              child.material = flameCoreShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 12;
-              return;
-            }
-            if (meshName.includes('Brazier_Flame_Mid') || mNameFirst.includes('Flame_Mid')) {
-              stripIcosphereSparksFromFlameGeometry(child.geometry);
-              child.material = flameMidShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 11;
-              return;
-            }
-            if (meshName.includes('Brazier_Flame_Outer') || mNameFirst.includes('Flame_Outer')) {
-              child.material = flameOuterShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 10;
-              return;
-            }
-            if (meshName.includes('Embers_Logs') || mNameFirst.includes('Ember')) {
-              child.material = charredEmberLogsShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              return;
-            }
-
-            const isShadowCasterProp =
-              meshName.includes('Obsidian_Altar') ||
-              meshName.includes('Altar_Golden_Runes');
-
-            const mats = Array.isArray(child.material) ? child.material : [child.material];
-            for (const mat of mats) {
-              if (!mat) continue;
-              const mName = mat.name || '';
-              const isAmberGlass =
-                mName.includes('Amber') ||
-                mName.includes('Narthex_Amber') ||
-                meshName.includes('Narthex_Amber');
-              const isGlass =
-                isAmberGlass ||
-                mName.includes('Glass') ||
-                mName.includes('Lancet') ||
-                mName.includes('Rose') ||
-                meshName.includes('Glass') ||
-                meshName.includes('Window');
-              const isRay = mName.includes('GodRay') || meshName.includes('GodRay');
-
-              for (const texKey of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
-                if (mat[texKey]) {
-                  mat[texKey].anisotropy = maxAniso;
-                  mat[texKey].needsUpdate = true;
-                }
-              }
-
-              if (!mat.userData.origCaptured) {
-                mat.userData.origCaptured = true;
-                mat.userData.origMap = mat.map || null;
-                mat.userData.origNormalMap = mat.normalMap || null;
-                mat.userData.origRoughnessMap = mat.roughnessMap || null;
-                mat.userData.origEmissiveMap = mat.emissiveMap || null;
-              }
-
-              if (isAmberGlass) {
-                mat.vertexColors = false;
-                mat.color = new THREE.Color(0xffe6b8);
-                mat.emissive = new THREE.Color(0xffa033);
-                mat.emissiveIntensity = 2.45;
-                mat.roughness = 0.15;
-                mat.metalness = 0.0;
-                mat.side = THREE.DoubleSide;
-                child.castShadow = false;
-              } else if (isGlass) {
-                mat.vertexColors = false;
-                mat.color = new THREE.Color(0xdbeeff);
-                mat.emissive = new THREE.Color(0x68a8ff);
-                mat.emissiveIntensity = 2.65;
-                mat.roughness = 0.15;
-                mat.metalness = 0.0;
-                mat.side = THREE.DoubleSide;
-                child.castShadow = false;
-              } else if (isRay) {
-                child.visible = false;
-              } else {
-                if (mat.map) mat.vertexColors = true;
-                child.castShadow = isShadowCasterProp;
-                if (mName.includes('Floor') || mName.includes('Flagstone') || meshName.includes('Floor')) {
-                  applyCathedralStoneRealismShader(mat, true);
-                  if (!cathedralFloorMats.includes(mat)) cathedralFloorMats.push(mat);
-                } else if (
-                  mName.includes('Column_Stone') ||
-                  mName.includes('Tracery') ||
-                  meshName.includes('Plinth') ||
-                  meshName.includes('Tracery')
-                ) {
-                  applyCathedralStoneRealismShader(mat, false);
-                  if (!cathedralColumnMats.includes(mat)) cathedralColumnMats.push(mat);
-                } else if (
-                  mName.includes('Gothic_Ashlar') ||
-                  mName.includes('Ashlar') ||
-                  mName.includes('Vault') ||
-                  meshName.includes('Cathedral_Stone')
-                ) {
-                  applyCathedralStoneRealismShader(mat, false);
-                  if (!cathedralWallMats.includes(mat)) cathedralWallMats.push(mat);
-                }
-              }
-              mat.needsUpdate = true;
-            }
-          });
-
-          setWallStoneLook();
-          setFloorStoneLook();
-          scene.add(cathedralRoot);
-          bumpProgress('Cathedral Architecture Loaded...');
-          resolve();
-        },
-        () => {
-          const procCathedral = buildProceduralGothicCathedral(
-            flameCoreShader,
-            flameMidShader,
-            flameOuterShader,
-            charredEmberLogsShader,
-            cathedralWallMats,
-            cathedralColumnMats,
-            cathedralFloorMats,
-            applyCathedralStoneRealismShader
-          );
-          scene.add(procCathedral);
-          bumpProgress('Cathedral Sanctum Summoned...');
-          resolve();
-        }
-      );
-    });
-
-    // 2. Load 6 Sculpted & Rigged Chess Piece Models (or build Procedural Sculpted Rigged Statues)
     for (const type of PIECE_TYPES) {
-      await new Promise((resolve) => {
-        loadGltfModel(`${type}_white`).then(
-          (gltf) => {
-            const toRemove = [];
-            gltf.scene.traverse((child) => {
-              const nm = child.name || '';
-              if (nm.includes('Icosphere') || nm.includes('glTF_not_exported')) {
-                child.visible = false;
-                toRemove.push(child);
-              }
-            });
-            for (const rem of toRemove) {
-              if (rem.parent) rem.parent.remove(rem);
-            }
-
-            const tpl = {
-              scene: gltf.scene,
-              animations: gltf.animations || []
-            };
-            pieceTemplates[`${type}_w`] = tpl;
-            pieceTemplates[`${type}_b`] = tpl;
-            bumpProgress(`Summoned ${type.toUpperCase()} Statue...`);
-            resolve();
-          },
-          () => {
-            const tpl = buildProceduralChessPieceTemplate(type);
-            pieceTemplates[`${type}_w`] = tpl;
-            pieceTemplates[`${type}_b`] = tpl;
-            bumpProgress(`Sculpted ${type.toUpperCase()} Statue...`);
-            resolve();
-          }
-        );
-      });
+      const tpl = buildProceduralChessPieceTemplate(type);
+      pieceTemplates[`${type}_w`] = tpl;
+      pieceTemplates[`${type}_b`] = tpl;
+      bumpProgress(`Sculpted ${type.toUpperCase()} Statue...`);
+      await nextFrame();
     }
 
     document.getElementById('chess-loading-overlay')?.classList.add('hidden');
