@@ -48,9 +48,8 @@ No API keys or environment variables are needed. The code doesn't currently use 
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
+| `npm test` | Runs the chess rules and Chor Dakat tests |
 | `npm run clean` | Deletes `dist/` and `server.js` (Unix-like shells) |
-
-There is no automated test suite yet.
 
 ### Direct links
 
@@ -160,7 +159,8 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 │   ├── physics/                  # Kart physics, AI rivals and lap logic
 │   ├── scene/                    # Desk Racer track, kart, desk, room and lighting
 │   ├── chess/
-│   │   ├── wizardChessEngine.js  # Chess scene, rules, AI and input
+│   │   ├── chessRules.js         # Legal moves and check detection
+│   │   ├── wizardChessEngine.js  # Chess scene, AI and input
 │   │   └── wizardChessAudio.js   # Chess sound effects
 │   └── chordakat/
 │       ├── ChorDakatApp.tsx      # Game flow and interface
