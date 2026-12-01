@@ -896,6 +896,8 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointerup', handlePointerUp);
+      // Browsers limit open WebGL contexts, so release this one now.
+      renderer.forceContextLoss();
       renderer.dispose();
     };
   }, []);

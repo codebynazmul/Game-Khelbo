@@ -1681,6 +1681,20 @@ export function initWizardChess() {
   // =========================================================================
   // Square Highlights
   // =========================================================================
+  // Markers share these, so selecting pieces does not allocate more GPU memory.
+  const selectedMarkerGeo = new THREE.RingGeometry(0.115, 0.155, 32).rotateX(-Math.PI / 2);
+  const captureMarkerGeo = new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2);
+  const moveMarkerGeo = new THREE.CircleGeometry(0.06, 24).rotateX(-Math.PI / 2);
+  const checkmateMarkerGeo = new THREE.RingGeometry(0.135, 0.175, 36).rotateX(-Math.PI / 2);
+  const selectedMarkerMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
+  const dangerMarkerMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
+  const moveMarkerMat = new THREE.MeshBasicMaterial({
+    color: 0x4ea8de,
+    transparent: true,
+    opacity: 0.85,
+    side: THREE.DoubleSide
+  });
+
   function clearSquareHighlights() {
     while (squareHighlightsGroup.children.length > 0) {
       squareHighlightsGroup.remove(squareHighlightsGroup.children[0]);
@@ -1689,10 +1703,7 @@ export function initWizardChess() {
 
   function showSquareHighlights(r, c, moves) {
     clearSquareHighlights();
-    const selGeo = new THREE.RingGeometry(0.115, 0.155, 32);
-    selGeo.rotateX(-Math.PI / 2);
-    const selMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
-    const selMesh = new THREE.Mesh(selGeo, selMat);
+    const selMesh = new THREE.Mesh(selectedMarkerGeo, selectedMarkerMat);
     const selPos = boardToWorld(r, c);
     selMesh.position.set(selPos.x, BOARD_SURFACE_Y + 0.01, selPos.z);
     squareHighlightsGroup.add(selMesh);
@@ -1700,22 +1711,11 @@ export function initWizardChess() {
     for (const m of moves) {
       const pos = boardToWorld(m.r, m.c);
       if (m.capture) {
-        const capGeo = new THREE.RingGeometry(0.12, 0.16, 32);
-        capGeo.rotateX(-Math.PI / 2);
-        const capMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
-        const capMesh = new THREE.Mesh(capGeo, capMat);
+        const capMesh = new THREE.Mesh(captureMarkerGeo, dangerMarkerMat);
         capMesh.position.set(pos.x, BOARD_SURFACE_Y + 0.012, pos.z);
         squareHighlightsGroup.add(capMesh);
       } else {
-        const dotGeo = new THREE.CircleGeometry(0.06, 24);
-        dotGeo.rotateX(-Math.PI / 2);
-        const dotMat = new THREE.MeshBasicMaterial({
-          color: 0x4ea8de,
-          transparent: true,
-          opacity: 0.85,
-          side: THREE.DoubleSide
-        });
-        const dotMesh = new THREE.Mesh(dotGeo, dotMat);
+        const dotMesh = new THREE.Mesh(moveMarkerGeo, moveMarkerMat);
         dotMesh.position.set(pos.x, BOARD_SURFACE_Y + 0.01, pos.z);
         squareHighlightsGroup.add(dotMesh);
       }
@@ -2572,10 +2572,7 @@ export function initWizardChess() {
     const fallDirZ = forwardDirZ * 0.968;
 
     clearSquareHighlights();
-    const outerRingGeo = new THREE.RingGeometry(0.135, 0.175, 36);
-    outerRingGeo.rotateX(-Math.PI / 2);
-    const outerRingMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
-    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+    const outerRing = new THREE.Mesh(checkmateMarkerGeo, dangerMarkerMat);
     outerRing.position.set(homePos.x, BOARD_SURFACE_Y + 0.012, homePos.z);
     squareHighlightsGroup.add(outerRing);
 
