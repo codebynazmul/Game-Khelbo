@@ -270,6 +270,7 @@ export function createKartPhysicsController(splineData) {
     currentLapTime: 0.0,
     totalRaceTime: 0.0,
     lapTimes: [],
+    startedFromGrid: true, // False after autopilot, which can cause a short lap or rolling start
     raceFinished: false,
     finishTotalTime: null,
     bestLapTime: null,
@@ -462,7 +463,6 @@ export function createKartPhysicsController(splineData) {
 
   let onLapCompleteCallback = null;
   let onModeChangeCallback = null;
-  let onRaceFinishCallback = null;
   let onRailImpactCallback = null;
 
   function computeActiveKeysStr() {
@@ -631,6 +631,7 @@ export function createKartPhysicsController(splineData) {
   }
 
   function resetToStart() {
+    state.startedFromGrid = true;
     state.victoryCruise = false;
     state.raceFinished = false;
     state.totalRaceTime = 0.0;
@@ -1409,6 +1410,7 @@ export function createKartPhysicsController(splineData) {
 
     // Continuous 3-Lap Total Race Clock & Lap Completion (Manual Mode only; NEVER advances in Autopilot P)
     if (state.autopilot) {
+      state.startedFromGrid = false;
       state.raceClockActive = false;
       state.currentLapTime = 0.0;
       state.totalRaceTime = 0.0;
@@ -1477,13 +1479,6 @@ export function createKartPhysicsController(splineData) {
                 3,
                 state.finishTotalTime,
                 true
-              );
-            }
-            if (onRaceFinishCallback) {
-              onRaceFinishCallback(
-                state.finishTotalTime,
-                state.lapTimes.slice(),
-                state.bestLapTime
               );
             }
           }
@@ -1780,9 +1775,6 @@ export function createKartPhysicsController(splineData) {
     },
     onModeChange: (cb) => {
       onModeChangeCallback = cb;
-    },
-    onRaceFinish: (cb) => {
-      onRaceFinishCallback = cb;
     },
     onRailImpact: (cb) => {
       onRailImpactCallback = cb;

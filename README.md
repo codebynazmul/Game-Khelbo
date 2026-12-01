@@ -20,7 +20,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Wizard Chess 3D](#wizard-chess-3d) | 3D strategy | Against the AI, as White or Black |
 | [Chor Dakat Police Babu](#chor-dakat-police-babu) (চোর ডাকাত পুলিশ বাবু) | Party / tabletop | Against 3 AI bots, in English or Bangla |
 
-The homepage has search and category filters. Each game starts only when you first open it, and the **Home** button returns you to the portal.
+The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
 ## Getting started
 
@@ -48,12 +48,12 @@ No API keys or environment variables are needed.
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
-| `npm test` | Runs the chess rules and Chor Dakat tests |
+| `npm test` | Runs the chess rules, Chor Dakat and race record tests |
 | `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
 
-Add a query string to the site URL to skip the homepage:
+Opening a game adds its query string to the URL, so you can copy the link. The browser's Back and Forward buttons move between the homepage and games. These links skip the homepage:
 
 | URL | Opens |
 | --- | --- |
@@ -69,6 +69,7 @@ Race a 1:87 micro-kart for three laps around a banked track built over a desk. T
 - **Driving:** automatic five-speed gearbox, speed boosts and an optional autopilot.
 - **Display:** six selectable cameras, a minimap, a lap timer and a speedometer.
 - **Mobile:** on-screen steering, pedal and camera buttons.
+- **Records:** your fastest lap and three-lap race are saved in the browser's `localStorage`. Both modes share the same records. After you use autopilot, times don't count until you restart from the grid.
 
 | Key | Action |
 | --- | --- |
@@ -153,10 +154,11 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 .
 ├── index.html                    # Portal and containers for all three games
 ├── src/
-│   ├── main.js                   # Entry point: Desk Racer, portal and navigation
+│   ├── main.js                   # Entry point: portal, navigation and game loading
+│   ├── deskRacer.js              # Desk Racer scene, interface and controls
 │   ├── style.css                 # Site-wide styles
 │   ├── audio/                    # Desk Racer audio
-│   ├── physics/                  # Kart physics, AI rivals and lap logic
+│   ├── physics/                  # Kart physics, AI rivals, lap logic and saved records
 │   ├── scene/                    # Desk Racer track, kart, desk, room and lighting
 │   ├── chess/
 │   │   ├── chessRules.js         # Legal moves and check detection
@@ -177,7 +179,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 ### How it fits together
 
-- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. There is no router.
+- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. `bootGame()` downloads each game's code with a dynamic import the first time it opens. There is no router library: `navigateTo()` updates the URL, and `popstate` handles Back and Forward.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
 - Chor Dakat Police Babu mounts as a React app inside its container.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
@@ -193,7 +195,7 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 1. Add a game card and a hidden game container to `index.html`. Set the card's `data-game-cat` and `data-game-keywords` for filtering and search.
 2. Put the game code in its own folder under `src/`.
-3. In `src/main.js`, add an enter function, connect its launch buttons, and hide the new container in the other enter functions and `exitToPortalHome()`.
+3. In `src/main.js`, add an enter function that loads the game with `bootGame()`, add the game to `GAME_LINKS`, `gameFromUrl()` and `showGame()`, connect its launch buttons to `navigateTo()`, and hide the new container in the other enter functions and `exitToPortalHome()`.
 4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game when the player leaves.
 5. Update the game and category counts in `index.html` and `src/main.js`.
 
@@ -215,7 +217,6 @@ Everything in `public/` is included in the deployed site. Don't put private file
 
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
-- **The initial download is large.** All three games share one JavaScript bundle of about 1.5 MB (0.4 MB gzipped).
 
 ## License
 

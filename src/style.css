@@ -1758,6 +1758,7 @@ body.in-game-mode {
 }
 
 .hud-lap-split {
+  white-space: pre-line;
   font-family: 'Orbitron', sans-serif;
   font-style: italic;
   font-size: 16px;
@@ -1864,6 +1865,20 @@ body.in-game-mode {
     0 4px 12px rgba(0, 0, 0, 0.88);
   margin-top: 6px;
   margin-bottom: 24px;
+}
+
+.hud-finish-records {
+  margin: -14px 0 24px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.6;
+  white-space: pre-line;
+  color: #ffd166;
+}
+
+.hud-finish-records:empty {
+  display: none;
 }
 
 .finish-actions-row {
@@ -3706,7 +3721,7 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
 
 
 
-.game-start-error {
+.game-message {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -3722,6 +3737,6 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
   pointer-events: auto;
 }
 
-.game-start-error p {
+.game-message p {
   flex-basis: 100%;
 }
