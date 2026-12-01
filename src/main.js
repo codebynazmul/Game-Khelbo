@@ -16,6 +16,7 @@ import { buildMicroKart } from './scene/MicroKartBuilder.js';
 import { buildGoldenHourAtmosphere } from './scene/GoldenHourAtmosphere.js';
 import { buildRoomEnvironment } from './scene/RoomEnvironmentBuilder.js';
 import { createKartPhysicsController } from './physics/KartPhysicsController.js';
+import { loadRaceRecords, saveRaceRecord } from './physics/raceRecords.js';
 import { createWebAudioSynth } from './audio/WebAudioSynth.js';
 import { initWizardChess } from './chess/wizardChessEngine.js';
 import { mountChorDakatGame } from './chordakat/ChorDakatApp.tsx';
@@ -1769,6 +1770,7 @@ async function initApp() {
   const elFinishOverlay = document.getElementById('hud-finish-overlay');
   const elFinishTime = document.getElementById('hud-finish-time');
   const elFinishSub = document.getElementById('hud-finish-sub');
+  const elFinishRecords = document.getElementById('hud-finish-records');
 
   function formatLapTimerMMSSCC(seconds) {
     const totalCentis = Math.max(0, Math.floor((seconds || 0) * 100));
@@ -1780,6 +1782,7 @@ async function initApp() {
 
   let lapSplitTimeout = null;
   let finishOverlayShown = false;
+  const beatenRecords = new Set(); // 'lap' and/or 'race', for the current race
 
   function hideLapSplit() {
     if (lapSplitTimeout) {
@@ -1791,12 +1794,13 @@ async function initApp() {
     }
   }
 
-  function showLapSplit(completedLapNum, lapTime) {
+  function showLapSplit(completedLapNum, lapTime, isRecord) {
     if (!elLapSplit) return;
     if (lapSplitTimeout) {
       clearTimeout(lapSplitTimeout);
     }
-    elLapSplit.textContent = `LAP ${completedLapNum}  ${formatLapTimerMMSSCC(lapTime)}`;
+    const recordText = isRecord ? '\nNEW RECORD!' : '';
+    elLapSplit.textContent = `LAP ${completedLapNum}  ${formatLapTimerMMSSCC(lapTime)}${recordText}`;
     elLapSplit.classList.remove('hidden');
     lapSplitTimeout = setTimeout(() => {
       elLapSplit.classList.add('hidden');
@@ -1836,6 +1840,16 @@ async function initApp() {
       const bestVal = bestLap != null ? bestLap : (totalTime || 0) / 3;
       elFinishSub.textContent = `BEST LAP ${formatLapTimerMMSSCC(bestVal)}`;
     }
+    if (elFinishRecords) {
+      elFinishRecords.textContent = Object.entries(loadRaceRecords())
+        .filter(([, seconds]) => seconds !== null)
+        .map(([type, seconds]) => {
+          const name = `${type.toUpperCase()} RECORD`;
+          const label = beatenRecords.has(type) ? `NEW ${name}!` : name;
+          return `${label} ${formatLapTimerMMSSCC(seconds)}`;
+        })
+        .join('\n');
+    }
     if (elFinishOverlay) {
       elFinishOverlay.classList.remove('hidden');
     }
@@ -1852,23 +1866,22 @@ async function initApp() {
     finishOverlayShown = true;
   }
 
-  physics.onLapComplete((lapTime, bestLap, completedLapNum, totalTime, isFinish) => {
+  physics.onLapComplete((lapTime, _bestLap, completedLapNum, totalTime, isFinish) => {
+    const countsForRecords = physics.state.startedFromGrid;
+    const isLapRecord = countsForRecords && saveRaceRecord('lap', lapTime);
+    if (completedLapNum === 1) beatenRecords.clear();
+    if (isLapRecord) beatenRecords.add('lap');
     if (isFinish) {
       const finalTotal =
         totalTime ?? physics.state.finishTotalTime ?? physics.state.totalRaceTime ?? lapTime;
-      showFinishOverlay(finalTotal, bestLap ?? lapTime, true);
+      if (countsForRecords && saveRaceRecord('race', finalTotal)) beatenRecords.add('race');
+      showFinishOverlay(finalTotal, Math.min(...physics.state.lapTimes), true);
     } else {
       audioSynth.playLapChime();
       const lapNum = completedLapNum || Math.max(1, (physics.state.lapCount || 2) - 1);
-      showLapSplit(lapNum, lapTime);
+      showLapSplit(lapNum, lapTime, isLapRecord);
     }
   });
-
-  if (physics.onRaceFinish) {
-    physics.onRaceFinish((totalTime, _lapTimes, bestLap) => {
-      showFinishOverlay(totalTime, bestLap, true);
-    });
-  }
 
   physics.onModeChange((isAuto) => {
     if (isAuto) {

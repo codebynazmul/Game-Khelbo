@@ -48,7 +48,7 @@ No API keys or environment variables are needed.
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
-| `npm test` | Runs the chess rules and Chor Dakat tests |
+| `npm test` | Runs the chess rules, Chor Dakat and race record tests |
 | `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
@@ -69,6 +69,7 @@ Race a 1:87 micro-kart for three laps around a banked track built over a desk. T
 - **Driving:** automatic five-speed gearbox, speed boosts and an optional autopilot.
 - **Display:** six selectable cameras, a minimap, a lap timer and a speedometer.
 - **Mobile:** on-screen steering, pedal and camera buttons.
+- **Records:** your fastest lap and three-lap race are saved in the browser's `localStorage`. Both modes share the same records. After you use autopilot, times don't count until you restart from the grid.
 
 | Key | Action |
 | --- | --- |
