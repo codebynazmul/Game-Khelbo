@@ -1941,6 +1941,7 @@ export function initWizardChess() {
   let moveHistory = [];
   let activeDuelSavedCam = null;
   const activeMoveTweens = [];
+  let activeMoveSound = null;
   const checkmateState = {
     active: false,
     bannerVisible: false,
@@ -1982,6 +1983,7 @@ export function initWizardChess() {
       aiTimer = null;
     }
     activeMoveTweens.length = 0;
+    activeMoveSound?.stop(false);
     clearCheckmateSequence();
     for (const d of shatterDebris) {
       if (d.mesh) scene.remove(d.mesh);
@@ -2028,6 +2030,7 @@ export function initWizardChess() {
       aiTimer = null;
     }
     activeMoveTweens.length = 0;
+    activeMoveSound?.stop(false);
     clearCheckmateSequence();
     if (activeDuelSavedCam) {
       camera.position.copy(activeDuelSavedCam.pos);
@@ -2661,6 +2664,7 @@ export function initWizardChess() {
     const postStrikePiecePos = strikePos.clone();
 
     const moveSoundCtrl = soundEngine.startStoneMoveSound(piece.type, isCapture, squaresMoved);
+    activeMoveSound = moveSoundCtrl;
     if (isCapture && captured) {
       soundEngine.playBattleEngageSound(piece.type, captured.type);
     }
@@ -3783,6 +3787,7 @@ export function initWizardChess() {
     },
     onExitToHome: () => {
       isChessStagePaused = true;
+      activeMoveSound?.stop(false);
       heldCameraKeys.clear();
       if (aiTimer) {
         clearTimeout(aiTimer);
