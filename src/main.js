@@ -406,12 +406,6 @@ async function initApp() {
     kart: false,
     room: false,
   };
-  const loadingGlbInProgress = {
-    desk: false,
-    track: false,
-    kart: false,
-    room: false,
-  };
   const glbContainerGroup = new THREE.Group();
   glbContainerGroup.name = 'LoadedGLBAssetsGroup';
   scene.add(glbContainerGroup);
@@ -456,7 +450,6 @@ async function initApp() {
   }
 
   let activeCameraMode = 1; // Default: 1:150 Low Chase Cam
-  let glbPollInterval = null;
   const settledGlbStatus = {
     desk: false,
     track: false,
@@ -690,22 +683,15 @@ async function initApp() {
   }
 
   const REMOTE_GLB_BASE_URL = 'https://www.gstatic.com/aistudio/starter-apps/desk-racer/models';
-  const PROXY_GLB_BASE_URL = '/api/gstatic-models';
   const ASSETS_GLB_BASE_URL = '/assets/models';
 
   function tryLoadGlbAsset(fileName, key, onLoaded) {
-    if (loadedGlbStatus[key] || loadingGlbInProgress[key]) return;
-    loadingGlbInProgress[key] = true;
-
     const candidateUrls = [
       `${REMOTE_GLB_BASE_URL}/${fileName}`,
       `${ASSETS_GLB_BASE_URL}/${fileName}`,
-      `${PROXY_GLB_BASE_URL}/${fileName}`,
     ];
 
     const handleLoaded = (gltf) => {
-      loadingGlbInProgress[key] = false;
-      if (loadedGlbStatus[key]) return;
       loadedGlbStatus[key] = true;
       settledGlbStatus[key] = true;
       glbDownloadProgress[key] = 1.0;
@@ -726,17 +712,6 @@ async function initApp() {
       }
       updateGlbBadge();
       notifyWarmupProgress();
-      if (
-        loadedGlbStatus.desk &&
-        loadedGlbStatus.track &&
-        loadedGlbStatus.kart &&
-        loadedGlbStatus.room
-      ) {
-        if (glbPollInterval) {
-          clearInterval(glbPollInterval);
-          glbPollInterval = null;
-        }
-      }
       if (isCircuitReady) {
         // If the user started early before this GLB settled, warm up the newly added GLB now
         warmUpSceneOnGpu();
@@ -756,7 +731,6 @@ async function initApp() {
     const loadFromCandidateIndex = (idx) => {
       if (idx >= candidateUrls.length) {
         console.warn(`GLB load fallback for ${key}`);
-        loadingGlbInProgress[key] = false;
         settledGlbStatus[key] = true;
         glbDownloadProgress[key] = 1.0;
         notifyWarmupProgress();
@@ -842,8 +816,6 @@ async function initApp() {
   }
 
   checkAndLoadGlbModels();
-  // Poll gently until all 4 GLBs are loaded
-  glbPollInterval = setInterval(checkAndLoadGlbModels, 10000);
 
   // Generous safety fallback only if a network request genuinely stalls
   setTimeout(() => {
