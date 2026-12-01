@@ -215,6 +215,9 @@ async function initApp() {
     fetch('/assets/data/desk_manifest.json'),
     fetch('/assets/data/track_spline.json'),
   ]);
+  for (const res of [manifestRes, splineRes]) {
+    if (!res.ok) throw new Error(`Could not load ${res.url} (${res.status})`);
+  }
   const manifest = await manifestRes.json();
   const splineData = await splineRes.json();
 
@@ -3302,6 +3305,38 @@ let deskRacerBooted = false;
 let wizardChessBooted = false;
 let chorDakatBooted = false;
 
+// A failed start can leave a game half set up, so offer a reload instead of retrying in place.
+function showGameStartError(stage) {
+  if (!stage) return;
+  const panel = document.createElement('div');
+  panel.className = 'game-start-error';
+  panel.setAttribute('role', 'alert');
+  const message = document.createElement('p');
+  message.textContent =
+    'This game could not start. Check your connection and that your browser supports WebGL 2, then reload.';
+  const reloadBtn = document.createElement('button');
+  reloadBtn.type = 'button';
+  reloadBtn.className = 'gk-back-home-btn';
+  reloadBtn.textContent = 'RELOAD';
+  reloadBtn.addEventListener('click', () => window.location.reload());
+  const homeBtn = document.createElement('button');
+  homeBtn.type = 'button';
+  homeBtn.className = 'gk-back-home-btn';
+  homeBtn.textContent = 'HOME';
+  homeBtn.addEventListener('click', exitToPortalHome);
+  panel.append(message, reloadBtn, homeBtn);
+  stage.appendChild(panel);
+}
+
+async function bootWizardChess(stage) {
+  try {
+    await initWizardChess();
+  } catch (err) {
+    console.error('Failed to initialize Wizard Chess 3D:', err);
+    showGameStartError(stage);
+  }
+}
+
 function enterDeskRacerGame(preselectedMode) {
   if (window.__wizardChessControl) {
     window.__wizardChessControl.onExitToHome();
@@ -3328,6 +3363,7 @@ function enterDeskRacerGame(preselectedMode) {
       })
       .catch((err) => {
         console.error('Failed to initialize Desk Kart Racer:', err);
+        showGameStartError(deskStage);
       });
   } else if (window.__deskRacerControl) {
     window.__deskRacerControl.onEnterGame(preselectedMode);
@@ -3352,11 +3388,7 @@ function enterWizardChessGame() {
 
   if (!wizardChessBooted) {
     wizardChessBooted = true;
-    try {
-      initWizardChess();
-    } catch (err) {
-      console.error('Failed to initialize Wizard Chess 3D:', err);
-    }
+    bootWizardChess(chessStage);
   } else if (window.__wizardChessControl) {
     window.__wizardChessControl.onEnterGame();
   }

@@ -3807,8 +3807,8 @@ export function initWizardChess() {
     toggleSound: (force) => soundEngine.toggleSound(force)
   };
 
-  // Startup sequence
-  (async () => {
+  // Startup sequence (returned so the caller can report a failed start)
+  return (async () => {
     await loadAllAssets();
     resetChessBoard(true);
     animate();
