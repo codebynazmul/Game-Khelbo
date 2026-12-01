@@ -540,7 +540,7 @@ export const StatsHistoryModal: React.FC<{
               >
                 <div>
                   <div className="text-sm font-bold text-[#FEF3C7]">
-                    Winner: {lang === 'bn' ? item.winnerNameBn : item.winnerName} ·{' '}
+                    {item.isDraw ? s.drawTitle : 'Winner'}: {lang === 'bn' ? item.winnerNameBn : item.winnerName} ·{' '}
                     <span className="font-mono-num text-[#F59E0B]">{item.winnerScore} pts</span>
                   </div>
                   <div className="text-xs text-[#A89984] mt-0.5">
@@ -552,7 +552,11 @@ export const StatsHistoryModal: React.FC<{
                     You: {item.humanPlayerScore} pts
                   </div>
                   <div className="text-xs text-[#D6C7B2]">
-                    {item.humanWon ? 'Victory Crown' : 'Runner-up'}
+                    {item.humanWon
+                      ? 'Victory Crown'
+                      : item.isDraw && item.humanPlayerScore === item.winnerScore
+                        ? s.drawTitle
+                        : 'Runner-up'}
                   </div>
                 </div>
               </div>
@@ -786,7 +790,9 @@ export const VictoryPodiumModal: React.FC<{
 }> = ({ lang, matchState, myPlayerId, bestScoreEver, onPlayAgain, onTitleScreen }) => {
   const s = STRINGS[lang];
   const leaderboard = getLeaderboard(matchState);
-  const champion = leaderboard[0];
+  const champions = leaderboard.filter((entry) => entry.rank === 1);
+  const isDraw = champions.length > 1;
+  const podiumTitle = isDraw ? s.drawTitle : s.winnerPodiumTitle;
   const myScore = matchState.totalScores[myPlayerId] ?? 0;
 
   return (
@@ -795,18 +801,21 @@ export const VictoryPodiumModal: React.FC<{
       style={{ backgroundColor: 'rgba(14, 8, 5, 0.88)' }}
       role="dialog"
       aria-modal="true"
-      aria-label={s.winnerPodiumTitle}
+      aria-label={podiumTitle}
     >
       <div className="w-full max-w-xl rounded-2xl bg-[#23140D] border-2 border-[#F59E0B] shadow-2xl p-6 text-[#FAF3E8] max-h-[92vh] overflow-y-auto">
         <div className="text-center">
           <div className="text-xs font-bold uppercase tracking-widest text-[#F59E0B]">
-            {s.winnerPodiumTitle}
+            {podiumTitle}
           </div>
           <h2 className="text-3xl font-bold font-display text-[#FEF3C7] mt-1">
-            👑 {lang === 'bn' ? champion.player.nameBn : champion.player.name}
+            {isDraw ? '🤝' : '👑'}{' '}
+            {champions
+              .map(({ player }) => (lang === 'bn' ? player.nameBn : player.name))
+              .join(' & ')}
           </h2>
           <p className="text-sm text-[#34D399] font-mono-num font-bold mt-1">
-            Champion Score: {champion.totalScore} PTS
+            {isDraw ? 'Shared Score' : 'Champion Score'}: {champions[0].totalScore} PTS
           </p>
         </div>
 

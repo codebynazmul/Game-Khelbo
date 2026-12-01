@@ -9,9 +9,11 @@ import {
   advanceFromScoreboard,
   confirmPlayerPeeked,
   createNewMatch,
+  getLeaderboard,
   proceedToPoliceGuess,
   submitPoliceGuess,
 } from './engine.ts';
+import { loadMatchHistory, recordCompletedMatch } from './storage.ts';
 
 test('a full match scores caught and escaped rounds, then ends', () => {
   let state = createNewMatch({
@@ -47,4 +49,39 @@ test('a full match scores caught and escaped rounds, then ends', () => {
 
   assert.equal(state.phase, RoundPhase.MATCH_OVER);
   assert.equal(state.roundHistory.length, 3);
+});
+
+test('a tie for first is a draw, not a win for the lower seat', (t) => {
+  const saved = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+  };
+  t.after(() => delete globalThis.localStorage);
+
+  const match = createNewMatch({
+    mode: GameMode.VS_BOTS,
+    difficulty: BotDifficulty.EASY,
+    totalRounds: 3,
+    timerEnabled: false,
+  });
+  const record = (totalScores) => {
+    recordCompletedMatch({ ...match, totalScores });
+    return loadMatchHistory()[0];
+  };
+
+  const tied = { 0: 2000, 1: 900, 2: 2000, 3: 900 };
+  assert.deepEqual(
+    getLeaderboard({ ...match, totalScores: tied }).map((e) => [e.player.id, e.rank]),
+    [[0, 1], [2, 1], [1, 3], [3, 3]]
+  );
+  const draw = record(tied);
+  assert.equal(draw.isDraw, true);
+  assert.equal(draw.humanWon, false);
+  assert.equal(draw.winnerName, 'Player 1 & Karim (AI)');
+
+  const win = record({ 0: 2500, 1: 900, 2: 2000, 3: 900 });
+  assert.equal(win.isDraw, false);
+  assert.equal(win.humanWon, true);
+  assert.equal(win.winnerName, 'Player 1');
 });

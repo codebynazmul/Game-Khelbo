@@ -22,6 +22,7 @@ export interface MatchHistoryRecord {
   winnerScore: number;
   humanPlayerScore: number;
   humanWon: boolean;
+  isDraw?: boolean; // missing on matches saved before draws were recorded
   humanRoleCounts: Record<Role, number>;
 }
 
@@ -143,7 +144,8 @@ export function loadMatchHistory(): MatchHistoryRecord[] {
 export function recordCompletedMatch(state: MatchState): void {
   try {
     const leaderboard = getLeaderboard(state);
-    const winner = leaderboard[0];
+    const winners = leaderboard.filter((entry) => entry.rank === 1);
+    const isDraw = winners.length > 1;
     const humanScore = state.totalScores[0] ?? 0;
 
     const humanRoleCounts: Record<Role, number> = {
@@ -166,11 +168,12 @@ export function recordCompletedMatch(state: MatchState): void {
       mode: state.mode,
       difficulty: state.difficulty,
       roundsPlayed: state.totalRounds,
-      winnerName: winner.player.name,
-      winnerNameBn: winner.player.nameBn,
-      winnerScore: winner.totalScore,
+      winnerName: winners.map((entry) => entry.player.name).join(' & '),
+      winnerNameBn: winners.map((entry) => entry.player.nameBn).join(' & '),
+      winnerScore: winners[0].totalScore,
       humanPlayerScore: humanScore,
-      humanWon: winner.player.id === 0,
+      humanWon: !isDraw && winners[0].player.id === 0,
+      isDraw,
       humanRoleCounts,
     };
 

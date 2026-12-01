@@ -80,6 +80,7 @@ export interface I18nStrings {
   restartMatch: string;
   backToTitle: string;
   winnerPodiumTitle: string;
+  drawTitle: string;
   playAgain: string;
 }
 
@@ -127,6 +128,7 @@ export const STRINGS: Record<Language, I18nStrings> = {
     restartMatch: '↻ Restart Match',
     backToTitle: 'Title Screen',
     winnerPodiumTitle: 'VILLAGE MELA GRAND CHAMPION',
+    drawTitle: 'Draw',
     playAgain: '▶ Play Another Match',
   },
   bn: {
@@ -172,6 +174,7 @@ export const STRINGS: Record<Language, I18nStrings> = {
     restartMatch: '↻ নতুন করে শুরু করুন',
     backToTitle: 'টাইটেল স্ক্রিন',
     winnerPodiumTitle: 'গ্রাম্য মেলার সেরা বিজয়ী',
+    drawTitle: 'ড্র',
     playAgain: '▶ আবার খেলুন',
   },
 };

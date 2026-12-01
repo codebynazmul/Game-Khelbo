@@ -414,8 +414,9 @@ export function getLeaderboard(state: MatchState): LeaderboardEntry[] {
   });
 
   entries.sort((a, b) => b.totalScore - a.totalScore);
-  return entries.map((entry, idx) => ({
+  return entries.map((entry) => ({
     ...entry,
-    rank: idx + 1,
+    // Equal scores share a rank.
+    rank: 1 + entries.filter((other) => other.totalScore > entry.totalScore).length,
   }));
 }
