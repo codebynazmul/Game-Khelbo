@@ -17,6 +17,7 @@ export enum RoundPhase {
 export enum GameMode {
   VS_BOTS = 'VS_BOTS',
   PASS_AND_PLAY = 'PASS_AND_PLAY',
+  // Only labels old history records; online matches can no longer be started.
   ONLINE_MULTIPLAYER = 'ONLINE_MULTIPLAYER',
 }
 
@@ -58,7 +59,6 @@ export interface RoundResultRecord {
 export interface MatchState {
   matchId: string;
   mode: GameMode;
-  roomCode?: string;
   difficulty: BotDifficulty;
   totalRounds: 3 | 5 | 10;
   currentRound: number;
@@ -167,47 +167,8 @@ function buildRoundSetup(roles: Record<number, Role>) {
   };
 }
 
-export function buildOnlineMultiplayerPlayers(
-  joinedHumans: Array<{
-    seatId: number;
-    name: string;
-    nameBn: string;
-    avatarId: string;
-  }>
-): PlayerConfig[] {
-  const fallbackBots: Array<{ name: string; nameBn: string; avatarId: string }> = [
-    { name: 'Player 1', nameBn: 'খেলোয়াড় ১', avatarId: 'zamindar' },
-    { name: 'Rahim (AI)', nameBn: 'রহিম (AI)', avatarId: 'rahim' },
-    { name: 'Karim (AI)', nameBn: 'করিম (AI)', avatarId: 'karim' },
-    { name: 'Jabbar (AI)', nameBn: 'জব্বার (AI)', avatarId: 'jabbar' },
-  ];
-
-  const bySeat = new Map(joinedHumans.map((h) => [h.seatId, h]));
-  return [0, 1, 2, 3].map((seatId) => {
-    const human = bySeat.get(seatId);
-    if (human) {
-      return {
-        id: seatId,
-        name: human.name,
-        nameBn: human.nameBn || human.name,
-        avatarId: human.avatarId || AVATAR_IDS[seatId],
-        isBot: false,
-      };
-    }
-    const bot = fallbackBots[seatId];
-    return {
-      id: seatId,
-      name: bot.name,
-      nameBn: bot.nameBn,
-      avatarId: bot.avatarId,
-      isBot: true,
-    };
-  });
-}
-
 export function createNewMatch(options: {
   mode: GameMode;
-  roomCode?: string;
   difficulty: BotDifficulty;
   totalRounds: 3 | 5 | 10;
   timerEnabled: boolean;
@@ -225,7 +186,6 @@ export function createNewMatch(options: {
   return {
     matchId: `match_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     mode: options.mode,
-    roomCode: options.roomCode,
     difficulty: options.difficulty,
     totalRounds: options.totalRounds,
     currentRound: 1,
@@ -454,8 +414,9 @@ export function getLeaderboard(state: MatchState): LeaderboardEntry[] {
   });
 
   entries.sort((a, b) => b.totalScore - a.totalScore);
-  return entries.map((entry, idx) => ({
+  return entries.map((entry) => ({
     ...entry,
-    rank: idx + 1,
+    // Equal scores share a rank.
+    rank: 1 + entries.filter((other) => other.totalScore > entry.totalScore).length,
   }));
 }

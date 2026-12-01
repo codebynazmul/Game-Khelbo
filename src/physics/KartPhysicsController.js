@@ -1,65 +1,7 @@
 import * as THREE from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * Initializes the @dimforge/rapier3d-compat 3D Physics World with colliders for the
- * oak desk, 8 monuments, and 720-sample coaster trimesh, paired with a 60FPS
- * Spline-Assisted Banked Coaster Surface & Raycast Vehicle Controller.
- */
-export async function createKartPhysicsController(splineData, manifest, roadGeo) {
-  await RAPIER.init();
-
-  const gravity = { x: 0.0, y: -9.81, z: 0.0 };
-  const world = new RAPIER.World(gravity);
-
-  // 1. Static Oak Desk Collider (1100 x 25 x 600 mm, top at Y=0)
-  const deskBodyDesc = RAPIER.RigidBodyDesc.fixed().setTranslation(0.0, -0.0125, 0.0);
-  const deskBody = world.createRigidBody(deskBodyDesc);
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.55, 0.0125, 0.3), deskBody);
-
-  // 2. Static Colliders for the Desk Monuments
-  if (manifest && Array.isArray(manifest.desk_objects)) {
-    for (const obj of manifest.desk_objects) {
-      if (obj.id === 'oak_desk_tabletop') continue;
-      const c = obj.center_xyz || obj.base_xyz || obj.mat_center_xyz || [0, 0, 0];
-      const d =
-        obj.dimensions_wdh ||
-        obj.panel_dimensions_wdh ||
-        obj.head_dimensions_wdh ||
-        obj.mat_dimensions_wdh || [0.06, 0.06, 0.06];
-      const bDesc = RAPIER.RigidBodyDesc.fixed().setTranslation(
-        c[0],
-        c[1] + d[2] * 0.5,
-        c[2]
-      );
-      const body = world.createRigidBody(bDesc);
-      world.createCollider(
-        RAPIER.ColliderDesc.cuboid(d[0] * 0.5, d[2] * 0.5, d[1] * 0.5),
-        body
-      );
-    }
-  }
-
-  // 3. Coaster Roadbed Trimesh Collider inside Rapier World
-  if (roadGeo && roadGeo.attributes.position && roadGeo.index) {
-    const verts = new Float32Array(roadGeo.attributes.position.array);
-    const indices = new Uint32Array(roadGeo.index.array);
-    const trackBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    world.createCollider(RAPIER.ColliderDesc.trimesh(verts, indices), trackBody);
-  }
-
-  // 4. Kinematic Position-Based RigidBody for the 1:87 Micro-Kart (18mm x 12mm x 8mm)
-  const kartBodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
-    0.0,
-    0.036,
-    0.255
-  );
-  const kartBody = world.createRigidBody(kartBodyDesc);
-  world.createCollider(
-    RAPIER.ColliderDesc.cuboid(0.006, 0.004, 0.009).setRestitution(0.4),
-    kartBody
-  );
-
+/** Creates the spline-based kart controller, AI rivals and lap logic. */
+export function createKartPhysicsController(splineData) {
   // -------------------------------------------------------------------------
   // PRECOMPUTE PERIODIC SPLINE TABLE & SECTOR START ARC-LENGTHS
   // -------------------------------------------------------------------------
@@ -1822,7 +1764,6 @@ export async function createKartPhysicsController(splineData, manifest, roadGeo)
   }
 
   return {
-    world,
     state,
     keys,
     stepPhysics,

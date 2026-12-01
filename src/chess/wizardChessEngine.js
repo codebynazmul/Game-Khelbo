@@ -1,7 +1,12 @@
 import * as THREE_NS from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import {
+  getAllLegalMoves,
+  getLegalMovesForPiece,
+  getPseudoMovesForPiece,
+  isKingInCheck
+} from './chessRules.js';
 import { createWizardChessAudio } from './wizardChessAudio.js';
 
 /** @type {any} */
@@ -272,26 +277,6 @@ export function initWizardChess() {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
-  }
-
-  function stripIcosphereSparksFromFlameGeometry(geometry) {
-    if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
-    const pos = geometry.attributes.position;
-    if (geometry.index) {
-      const idx = geometry.index.array;
-      for (let i = 0; i < idx.length; i += 3) {
-        const i0 = idx[i];
-        const i1 = idx[i + 1];
-        const i2 = idx[i + 2];
-        const minY = Math.min(pos.getY(i0), pos.getY(i1), pos.getY(i2));
-        if (minY > 1.25) {
-          idx[i] = 0;
-          idx[i + 1] = 0;
-          idx[i + 2] = 0;
-        }
-      }
-      geometry.index.needsUpdate = true;
-    }
   }
 
   // =========================================================================
@@ -752,9 +737,6 @@ export function initWizardChess() {
     flameMidShader,
     flameOuterShader,
     charredEmberLogsShader,
-    cathedralWallMats,
-    cathedralColumnMats,
-    cathedralFloorMats,
     applyCathedralStoneRealismShader
   ) {
     const root = new THREE.Group();
@@ -769,7 +751,6 @@ export function initWizardChess() {
       metalness: 0.04
     });
     applyCathedralStoneRealismShader(floorMat, true);
-    cathedralFloorMats.push(floorMat);
 
     const wallMat = new THREE.MeshStandardMaterial({
       name: 'Gothic_Ashlar_Wall',
@@ -778,7 +759,6 @@ export function initWizardChess() {
       metalness: 0.03
     });
     applyCathedralStoneRealismShader(wallMat, false);
-    cathedralWallMats.push(wallMat);
 
     const colMat = new THREE.MeshStandardMaterial({
       name: 'Column_Stone',
@@ -787,7 +767,6 @@ export function initWizardChess() {
       metalness: 0.04
     });
     applyCathedralStoneRealismShader(colMat, false);
-    cathedralColumnMats.push(colMat);
 
     const obsidianAltarMat = new THREE.MeshStandardMaterial({
       name: 'Obsidian_Altar_Mat',
@@ -1184,9 +1163,8 @@ export function initWizardChess() {
   }
 
   // =========================================================================
-  // Asset Loading (Cathedral GLB + 6 Rigged Piece GLBs with Procedural Fallback)
+  // Asset Building (Cathedral + 6 Rigged Pieces)
   // =========================================================================
-  const gltfLoader = new GLTFLoader();
   const pieceTemplates = {};
   const activeMixers = [];
   const shatterDebris = [];
@@ -1244,34 +1222,6 @@ export function initWizardChess() {
   }
 
   buildChessBoardGrid();
-
-  const WALL_STONE_LOOKS = [
-    {
-      name: 'Original Ashlar',
-      fullName: 'Original Ashlar',
-      useOriginalBaked: true,
-      roughness: 0.78,
-      normalScale: 1.18,
-      colNormalScale: 1.06
-    }
-  ];
-
-  const FLOOR_STONE_LOOKS = [
-    {
-      name: 'Abbey Flagstone',
-      fullName: 'Abbey Flagstone',
-      useOriginalBaked: true,
-      roughness: 0.80,
-      metalness: 0.02,
-      normalScale: 1.18
-    }
-  ];
-
-  let currentWallStoneLookIdx = 0;
-  let currentFloorStoneLookIdx = 0;
-  const cathedralWallMats = [];
-  const cathedralColumnMats = [];
-  const cathedralFloorMats = [];
 
   const stoneMicroGrainTex = (() => {
     const size = 128;
@@ -1397,126 +1347,10 @@ export function initWizardChess() {
     mat.needsUpdate = true;
   }
 
-  function setWallStoneLook() {
-    currentWallStoneLookIdx = 0;
-    const cfg = WALL_STONE_LOOKS[0];
-
-    for (const mat of cathedralWallMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.08;
-      mat.roughness = cfg.roughness;
-      mat.metalness = 0.02;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.45;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if (mat.normalScale) mat.normalScale.set(cfg.normalScale, cfg.normalScale);
-      mat.needsUpdate = true;
-    }
-
-    for (const mat of cathedralColumnMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.08;
-      mat.roughness = cfg.roughness;
-      mat.metalness = 0.02;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.48;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if (mat.normalScale) mat.normalScale.set(cfg.colNormalScale, cfg.colNormalScale);
-      mat.needsUpdate = true;
-    }
-
-    return { index: 0, name: cfg.name, fullName: cfg.fullName };
-  }
-
-  function setFloorStoneLook() {
-    currentFloorStoneLookIdx = 0;
-    const cfg = FLOOR_STONE_LOOKS[0];
-
-    for (const mat of cathedralFloorMats) {
-      mat.map = mat.userData.origMap || mat.map;
-      mat.normalMap = mat.userData.origNormalMap || mat.normalMap;
-      mat.roughnessMap = mat.userData.origRoughnessMap || mat.roughnessMap;
-      mat.emissiveMap = mat.userData.origEmissiveMap || null;
-      mat.emissiveIntensity = 0.06;
-      mat.roughness = cfg.roughness;
-      mat.metalness = cfg.metalness;
-      if (mat.color && mat.map) mat.color.setRGB(1, 1, 1);
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.36;
-      if (mat.normalScale) mat.normalScale.set(cfg.normalScale, cfg.normalScale);
-      mat.needsUpdate = true;
-    }
-
-    return { index: 0, name: cfg.name, fullName: cfg.fullName };
-  }
-
   async function loadAllAssets() {
     const loaderBar = document.getElementById('chess-loader-bar') || document.getElementById('loader-bar');
     const loaderText = document.getElementById('chess-loader-text') || document.getElementById('loader-text');
     const totalItems = PIECE_TYPES.length + 1;
-
-    async function loadGltfModel(baseName) {
-      let arrayBuffer = null;
-      const b64Candidates = [
-        `/assets/glb/${baseName}.glb.gz.b64`,
-        `https://www.gstatic.com/aistudio/starter-apps/wizard-chess/glb/${baseName}.glb.gz.b64`
-      ];
-      for (const url of b64Candidates) {
-        try {
-          const resB64 = await fetch(url);
-          const ct = resB64.headers.get('content-type') || '';
-          if (resB64.ok && !ct.includes('text/html')) {
-            const b64Text = (await resB64.text()).trim();
-            if (b64Text.length > 64 && !b64Text.startsWith('<')) {
-              const binStr = atob(b64Text);
-              const gzBytes = new Uint8Array(binStr.length);
-              for (let i = 0; i < binStr.length; i++) {
-                gzBytes[i] = binStr.charCodeAt(i);
-              }
-              const ds = new DecompressionStream('gzip');
-              const stream = new Blob([gzBytes]).stream().pipeThrough(ds);
-              arrayBuffer = await new Response(stream).arrayBuffer();
-              break;
-            }
-          }
-        } catch (_e) {}
-      }
-
-      if (!arrayBuffer) {
-        const glbCandidates = [
-          `/assets/glb/${baseName}.glb`,
-          `https://www.gstatic.com/aistudio/starter-apps/wizard-chess/glb/${baseName}.glb`
-        ];
-        for (const url of glbCandidates) {
-          try {
-            const resGlb = await fetch(url);
-            const ct = resGlb.headers.get('content-type') || '';
-            if (resGlb.ok && !ct.includes('text/html')) {
-              const buf = await resGlb.arrayBuffer();
-              if (buf && buf.byteLength > 128) {
-                const magic = new Uint8Array(buf, 0, 4);
-                // 'glTF' magic header check
-                if (magic[0] === 0x67 && magic[1] === 0x6c && magic[2] === 0x54 && magic[3] === 0x46) {
-                  arrayBuffer = buf;
-                  break;
-                }
-              }
-            }
-          } catch (_e) {}
-        }
-      }
-
-      if (!arrayBuffer) {
-        throw new Error(`Using procedural 3D asset for ${baseName}`);
-      }
-
-      return new Promise((resolve, reject) => {
-        gltfLoader.parse(arrayBuffer, './assets/glb/', (gltf) => resolve(gltf), (err) => reject(err));
-      });
-    }
 
     let loadedCount = 0;
     function bumpProgress(label) {
@@ -1558,192 +1392,29 @@ export function initWizardChess() {
     });
     const charredEmberLogsShader = createCharredEmberLogsShader();
 
-    // 1. Load Cathedral GLB or build Procedural Gothic Cathedral Sanctum
-    const maxAniso = renderer.capabilities.getMaxAnisotropy() || 8;
-    await new Promise((resolve) => {
-      loadGltfModel('option8_cathedral').then(
-        (gltf) => {
-          const cathedralRoot = gltf.scene;
-          cathedralRoot.position.set(0, 0, -0.65);
+    // Wait a frame between steps so the loading screen can update.
+    const nextFrame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-          cathedralRoot.traverse((child) => {
-            if (!child.isMesh) return;
-            child.receiveShadow = true;
-            const meshName = child.name || '';
-            const mNameFirst = (Array.isArray(child.material) ? child.material[0]?.name : child.material?.name) || '';
+    await nextFrame();
+    scene.add(
+      buildProceduralGothicCathedral(
+        flameCoreShader,
+        flameMidShader,
+        flameOuterShader,
+        charredEmberLogsShader,
+        applyCathedralStoneRealismShader
+      )
+    );
+    bumpProgress('Cathedral Sanctum Summoned...');
+    await nextFrame();
 
-            if (meshName.includes('Brazier_Flame_Core') || mNameFirst.includes('Flame_Core')) {
-              child.material = flameCoreShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 12;
-              return;
-            }
-            if (meshName.includes('Brazier_Flame_Mid') || mNameFirst.includes('Flame_Mid')) {
-              stripIcosphereSparksFromFlameGeometry(child.geometry);
-              child.material = flameMidShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 11;
-              return;
-            }
-            if (meshName.includes('Brazier_Flame_Outer') || mNameFirst.includes('Flame_Outer')) {
-              child.material = flameOuterShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              child.renderOrder = 10;
-              return;
-            }
-            if (meshName.includes('Embers_Logs') || mNameFirst.includes('Ember')) {
-              child.material = charredEmberLogsShader;
-              child.castShadow = false;
-              child.receiveShadow = false;
-              return;
-            }
-
-            const isShadowCasterProp =
-              meshName.includes('Obsidian_Altar') ||
-              meshName.includes('Altar_Golden_Runes');
-
-            const mats = Array.isArray(child.material) ? child.material : [child.material];
-            for (const mat of mats) {
-              if (!mat) continue;
-              const mName = mat.name || '';
-              const isAmberGlass =
-                mName.includes('Amber') ||
-                mName.includes('Narthex_Amber') ||
-                meshName.includes('Narthex_Amber');
-              const isGlass =
-                isAmberGlass ||
-                mName.includes('Glass') ||
-                mName.includes('Lancet') ||
-                mName.includes('Rose') ||
-                meshName.includes('Glass') ||
-                meshName.includes('Window');
-              const isRay = mName.includes('GodRay') || meshName.includes('GodRay');
-
-              for (const texKey of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
-                if (mat[texKey]) {
-                  mat[texKey].anisotropy = maxAniso;
-                  mat[texKey].needsUpdate = true;
-                }
-              }
-
-              if (!mat.userData.origCaptured) {
-                mat.userData.origCaptured = true;
-                mat.userData.origMap = mat.map || null;
-                mat.userData.origNormalMap = mat.normalMap || null;
-                mat.userData.origRoughnessMap = mat.roughnessMap || null;
-                mat.userData.origEmissiveMap = mat.emissiveMap || null;
-              }
-
-              if (isAmberGlass) {
-                mat.vertexColors = false;
-                mat.color = new THREE.Color(0xffe6b8);
-                mat.emissive = new THREE.Color(0xffa033);
-                mat.emissiveIntensity = 2.45;
-                mat.roughness = 0.15;
-                mat.metalness = 0.0;
-                mat.side = THREE.DoubleSide;
-                child.castShadow = false;
-              } else if (isGlass) {
-                mat.vertexColors = false;
-                mat.color = new THREE.Color(0xdbeeff);
-                mat.emissive = new THREE.Color(0x68a8ff);
-                mat.emissiveIntensity = 2.65;
-                mat.roughness = 0.15;
-                mat.metalness = 0.0;
-                mat.side = THREE.DoubleSide;
-                child.castShadow = false;
-              } else if (isRay) {
-                child.visible = false;
-              } else {
-                if (mat.map) mat.vertexColors = true;
-                child.castShadow = isShadowCasterProp;
-                if (mName.includes('Floor') || mName.includes('Flagstone') || meshName.includes('Floor')) {
-                  applyCathedralStoneRealismShader(mat, true);
-                  if (!cathedralFloorMats.includes(mat)) cathedralFloorMats.push(mat);
-                } else if (
-                  mName.includes('Column_Stone') ||
-                  mName.includes('Tracery') ||
-                  meshName.includes('Plinth') ||
-                  meshName.includes('Tracery')
-                ) {
-                  applyCathedralStoneRealismShader(mat, false);
-                  if (!cathedralColumnMats.includes(mat)) cathedralColumnMats.push(mat);
-                } else if (
-                  mName.includes('Gothic_Ashlar') ||
-                  mName.includes('Ashlar') ||
-                  mName.includes('Vault') ||
-                  meshName.includes('Cathedral_Stone')
-                ) {
-                  applyCathedralStoneRealismShader(mat, false);
-                  if (!cathedralWallMats.includes(mat)) cathedralWallMats.push(mat);
-                }
-              }
-              mat.needsUpdate = true;
-            }
-          });
-
-          setWallStoneLook();
-          setFloorStoneLook();
-          scene.add(cathedralRoot);
-          bumpProgress('Cathedral Architecture Loaded...');
-          resolve();
-        },
-        () => {
-          const procCathedral = buildProceduralGothicCathedral(
-            flameCoreShader,
-            flameMidShader,
-            flameOuterShader,
-            charredEmberLogsShader,
-            cathedralWallMats,
-            cathedralColumnMats,
-            cathedralFloorMats,
-            applyCathedralStoneRealismShader
-          );
-          scene.add(procCathedral);
-          bumpProgress('Cathedral Sanctum Summoned...');
-          resolve();
-        }
-      );
-    });
-
-    // 2. Load 6 Sculpted & Rigged Chess Piece Models (or build Procedural Sculpted Rigged Statues)
     for (const type of PIECE_TYPES) {
-      await new Promise((resolve) => {
-        loadGltfModel(`${type}_white`).then(
-          (gltf) => {
-            const toRemove = [];
-            gltf.scene.traverse((child) => {
-              const nm = child.name || '';
-              if (nm.includes('Icosphere') || nm.includes('glTF_not_exported')) {
-                child.visible = false;
-                toRemove.push(child);
-              }
-            });
-            for (const rem of toRemove) {
-              if (rem.parent) rem.parent.remove(rem);
-            }
-
-            const tpl = {
-              scene: gltf.scene,
-              animations: gltf.animations || []
-            };
-            pieceTemplates[`${type}_w`] = tpl;
-            pieceTemplates[`${type}_b`] = tpl;
-            bumpProgress(`Summoned ${type.toUpperCase()} Statue...`);
-            resolve();
-          },
-          () => {
-            const tpl = buildProceduralChessPieceTemplate(type);
-            pieceTemplates[`${type}_w`] = tpl;
-            pieceTemplates[`${type}_b`] = tpl;
-            bumpProgress(`Sculpted ${type.toUpperCase()} Statue...`);
-            resolve();
-          }
-        );
-      });
+      const tpl = buildProceduralChessPieceTemplate(type);
+      pieceTemplates[`${type}_w`] = tpl;
+      pieceTemplates[`${type}_b`] = tpl;
+      bumpProgress(`Sculpted ${type.toUpperCase()} Statue...`);
+      await nextFrame();
     }
 
     document.getElementById('chess-loading-overlay')?.classList.add('hidden');
@@ -1938,9 +1609,9 @@ export function initWizardChess() {
     activeMixers.length = 0;
   }
 
-  let moveHistory = [];
   let activeDuelSavedCam = null;
   const activeMoveTweens = [];
+  let activeMoveSound = null;
   const checkmateState = {
     active: false,
     bannerVisible: false,
@@ -1963,71 +1634,13 @@ export function initWizardChess() {
     }
   }
 
-  function captureBoardSnapshot() {
-    return {
-      currentTurn,
-      gameOver,
-      capturedByWhite,
-      capturedByBlack,
-      cells: boardState.map((row) =>
-        row.map((p) => (p ? { type: p.type, color: p.color, hasMoved: Boolean(p.hasMoved) } : null))
-      )
-    };
-  }
-
-  function restoreBoardSnapshot(snap) {
-    if (!snap) return false;
-    if (aiTimer) {
-      clearTimeout(aiTimer);
-      aiTimer = null;
-    }
-    activeMoveTweens.length = 0;
-    clearCheckmateSequence();
-    for (const d of shatterDebris) {
-      if (d.mesh) scene.remove(d.mesh);
-    }
-    shatterDebris.length = 0;
-    impactFlashLight.intensity = 0;
-    if (activeDuelSavedCam) {
-      camera.position.copy(activeDuelSavedCam.pos);
-      orbitControls.target.copy(activeDuelSavedCam.target);
-      activeDuelSavedCam = null;
-    }
-    orbitControls.enabled = true;
-    orbitControls.update();
-
-    clearAllPieces();
-    clearSquareHighlights();
-    selectedSquare = null;
-    validMoves = [];
-    isAnimatingMove = false;
-    currentTurn = snap.currentTurn;
-    gameOver = snap.gameOver;
-    capturedByWhite = snap.capturedByWhite;
-    capturedByBlack = snap.capturedByBlack;
-
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const cell = snap.cells[r][c];
-        if (cell) {
-          const inst = instantiatePiece(cell.type, cell.color, r, c);
-          inst.hasMoved = Boolean(cell.hasMoved);
-          boardState[r][c] = inst;
-        }
-      }
-    }
-
-    renderer.shadowMap.needsUpdate = true;
-    updateTurnUI();
-    return true;
-  }
-
   function resetChessBoard(orientCamera = true) {
     if (aiTimer) {
       clearTimeout(aiTimer);
       aiTimer = null;
     }
     activeMoveTweens.length = 0;
+    activeMoveSound?.stop(false);
     clearCheckmateSequence();
     if (activeDuelSavedCam) {
       camera.position.copy(activeDuelSavedCam.pos);
@@ -2044,7 +1657,6 @@ export function initWizardChess() {
     gameOver = false;
     capturedByWhite = 0;
     capturedByBlack = 0;
-    moveHistory = [];
 
     const backRow = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
     for (let c = 0; c < 8; c++) {
@@ -2067,186 +1679,22 @@ export function initWizardChess() {
   }
 
   // =========================================================================
-  // Legal Chess Move Generation (Including Check Filtering & Castling)
-  // =========================================================================
-  function getPseudoMovesForPiece(r, c, board = boardState) {
-    const piece = board[r][c];
-    if (!piece) return [];
-    const moves = [];
-    const { type, color } = piece;
-    const dir = color === 'w' ? -1 : 1;
-
-    const inBounds = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
-    const addMove = (nr, nc) => {
-      if (!inBounds(nr, nc)) return false;
-      const target = board[nr][nc];
-      if (!target) {
-        moves.push({ r: nr, c: nc, capture: false });
-        return true;
-      } else if (target.color !== color) {
-        moves.push({ r: nr, c: nc, capture: true });
-        return false;
-      }
-      return false;
-    };
-
-    if (type === 'pawn') {
-      if (inBounds(r + dir, c) && !board[r + dir][c]) {
-        moves.push({ r: r + dir, c, capture: false });
-        const startRow = color === 'w' ? 6 : 1;
-        if (r === startRow && !board[r + dir * 2][c]) {
-          moves.push({ r: r + dir * 2, c, capture: false });
-        }
-      }
-      for (const dc of [-1, 1]) {
-        if (inBounds(r + dir, c + dc)) {
-          const target = board[r + dir][c + dc];
-          if (target && target.color !== color) {
-            moves.push({ r: r + dir, c: c + dc, capture: true });
-          }
-        }
-      }
-    } else if (type === 'knight') {
-      const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-      for (const [dr, dc] of jumps) addMove(r + dr, c + dc);
-    } else if (type === 'king') {
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr !== 0 || dc !== 0) addMove(r + dr, c + dc);
-        }
-      }
-    } else {
-      const dirs = [];
-      if (type === 'rook' || type === 'queen') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-      if (type === 'bishop' || type === 'queen') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-      for (const [dr, dc] of dirs) {
-        for (let step = 1; step < 8; step++) {
-          if (!addMove(r + dr * step, c + dc * step)) break;
-        }
-      }
-    }
-    return moves;
-  }
-
-  function isKingInCheck(color, board = boardState) {
-    let kingR = -1;
-    let kingC = -1;
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const p = board[r][c];
-        if (p && p.color === color && p.type === 'king') {
-          kingR = r;
-          kingC = c;
-          break;
-        }
-      }
-    }
-    if (kingR === -1) return true;
-    const oppColor = color === 'w' ? 'b' : 'w';
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const p = board[r][c];
-        if (p && p.color === oppColor) {
-          const oppMoves = getPseudoMovesForPiece(r, c, board);
-          if (oppMoves.some((m) => m.r === kingR && m.c === kingC)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-  function getLegalMovesForPiece(r, c) {
-    const piece = boardState[r][c];
-    if (!piece) return [];
-    const pseudo = getPseudoMovesForPiece(r, c, boardState);
-    const legal = [];
-    for (const m of pseudo) {
-      const savedTarget = boardState[m.r][m.c];
-      boardState[m.r][m.c] = piece;
-      boardState[r][c] = null;
-      const inCheck = isKingInCheck(piece.color, boardState);
-      boardState[r][c] = piece;
-      boardState[m.r][m.c] = savedTarget;
-      if (!inCheck) legal.push(m);
-    }
-
-    const homeRow = piece.color === 'w' ? 7 : 0;
-    if (
-      piece.type === 'king' &&
-      !piece.hasMoved &&
-      r === homeRow &&
-      c === 4 &&
-      !isKingInCheck(piece.color, boardState)
-    ) {
-      const kRook = boardState[homeRow][7];
-      if (
-        kRook &&
-        kRook.type === 'rook' &&
-        kRook.color === piece.color &&
-        !kRook.hasMoved &&
-        !boardState[homeRow][5] &&
-        !boardState[homeRow][6]
-      ) {
-        boardState[homeRow][5] = piece;
-        boardState[homeRow][4] = null;
-        const checkF = isKingInCheck(piece.color, boardState);
-        boardState[homeRow][6] = piece;
-        boardState[homeRow][5] = null;
-        const checkG = isKingInCheck(piece.color, boardState);
-        boardState[homeRow][4] = piece;
-        boardState[homeRow][6] = null;
-        if (!checkF && !checkG) {
-          legal.push({ r: homeRow, c: 6, capture: false, castle: 'k', rookFromC: 7, rookToC: 5 });
-        }
-      }
-      const qRook = boardState[homeRow][0];
-      if (
-        qRook &&
-        qRook.type === 'rook' &&
-        qRook.color === piece.color &&
-        !qRook.hasMoved &&
-        !boardState[homeRow][1] &&
-        !boardState[homeRow][2] &&
-        !boardState[homeRow][3]
-      ) {
-        boardState[homeRow][3] = piece;
-        boardState[homeRow][4] = null;
-        const checkD = isKingInCheck(piece.color, boardState);
-        boardState[homeRow][2] = piece;
-        boardState[homeRow][3] = null;
-        const checkC = isKingInCheck(piece.color, boardState);
-        boardState[homeRow][4] = piece;
-        boardState[homeRow][2] = null;
-        if (!checkD && !checkC) {
-          legal.push({ r: homeRow, c: 2, capture: false, castle: 'q', rookFromC: 0, rookToC: 3 });
-        }
-      }
-    }
-
-    return legal;
-  }
-
-  function getAllLegalMoves(color) {
-    const all = [];
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const p = boardState[r][c];
-        if (p && p.color === color) {
-          const moves = getLegalMovesForPiece(r, c);
-          for (const m of moves) {
-            all.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, capture: m.capture });
-          }
-        }
-      }
-    }
-    return all;
-  }
-
-  // =========================================================================
   // Square Highlights
   // =========================================================================
+  // Markers share these, so selecting pieces does not allocate more GPU memory.
+  const selectedMarkerGeo = new THREE.RingGeometry(0.115, 0.155, 32).rotateX(-Math.PI / 2);
+  const captureMarkerGeo = new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2);
+  const moveMarkerGeo = new THREE.CircleGeometry(0.06, 24).rotateX(-Math.PI / 2);
+  const checkmateMarkerGeo = new THREE.RingGeometry(0.135, 0.175, 36).rotateX(-Math.PI / 2);
+  const selectedMarkerMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
+  const dangerMarkerMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
+  const moveMarkerMat = new THREE.MeshBasicMaterial({
+    color: 0x4ea8de,
+    transparent: true,
+    opacity: 0.85,
+    side: THREE.DoubleSide
+  });
+
   function clearSquareHighlights() {
     while (squareHighlightsGroup.children.length > 0) {
       squareHighlightsGroup.remove(squareHighlightsGroup.children[0]);
@@ -2255,10 +1703,7 @@ export function initWizardChess() {
 
   function showSquareHighlights(r, c, moves) {
     clearSquareHighlights();
-    const selGeo = new THREE.RingGeometry(0.115, 0.155, 32);
-    selGeo.rotateX(-Math.PI / 2);
-    const selMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
-    const selMesh = new THREE.Mesh(selGeo, selMat);
+    const selMesh = new THREE.Mesh(selectedMarkerGeo, selectedMarkerMat);
     const selPos = boardToWorld(r, c);
     selMesh.position.set(selPos.x, BOARD_SURFACE_Y + 0.01, selPos.z);
     squareHighlightsGroup.add(selMesh);
@@ -2266,22 +1711,11 @@ export function initWizardChess() {
     for (const m of moves) {
       const pos = boardToWorld(m.r, m.c);
       if (m.capture) {
-        const capGeo = new THREE.RingGeometry(0.12, 0.16, 32);
-        capGeo.rotateX(-Math.PI / 2);
-        const capMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
-        const capMesh = new THREE.Mesh(capGeo, capMat);
+        const capMesh = new THREE.Mesh(captureMarkerGeo, dangerMarkerMat);
         capMesh.position.set(pos.x, BOARD_SURFACE_Y + 0.012, pos.z);
         squareHighlightsGroup.add(capMesh);
       } else {
-        const dotGeo = new THREE.CircleGeometry(0.06, 24);
-        dotGeo.rotateX(-Math.PI / 2);
-        const dotMat = new THREE.MeshBasicMaterial({
-          color: 0x4ea8de,
-          transparent: true,
-          opacity: 0.85,
-          side: THREE.DoubleSide
-        });
-        const dotMesh = new THREE.Mesh(dotGeo, dotMat);
+        const dotMesh = new THREE.Mesh(moveMarkerGeo, moveMarkerMat);
         dotMesh.position.set(pos.x, BOARD_SURFACE_Y + 0.01, pos.z);
         squareHighlightsGroup.add(dotMesh);
       }
@@ -2351,25 +1785,11 @@ export function initWizardChess() {
     }
 
     if (!options.fromRemote) {
-      const legalForPiece = getLegalMovesForPiece(fromR, fromC);
+      const legalForPiece = getLegalMovesForPiece(fromR, fromC, boardState);
       if (!legalForPiece.some((m) => m.r === toR && m.c === toC)) {
         return false;
       }
     }
-
-    moveHistory.push({
-      snapshot: captureBoardSnapshot(),
-      move: {
-        color: piece.color,
-        pieceType: piece.type,
-        fromR,
-        fromC,
-        toR,
-        toC,
-        capture: Boolean(targetOnDest),
-        promotion: options.promotion || 'queen'
-      }
-    });
 
     const captured = targetOnDest;
     const isCapture = Boolean(captured);
@@ -2661,6 +2081,7 @@ export function initWizardChess() {
     const postStrikePiecePos = strikePos.clone();
 
     const moveSoundCtrl = soundEngine.startStoneMoveSound(piece.type, isCapture, squaresMoved);
+    activeMoveSound = moveSoundCtrl;
     if (isCapture && captured) {
       soundEngine.playBattleEngageSound(piece.type, captured.type);
     }
@@ -2881,7 +2302,7 @@ export function initWizardChess() {
   // Single-Player Tactical AI
   // =========================================================================
   function chooseSmartAIMove(color) {
-    const legalMoves = getAllLegalMoves(color);
+    const legalMoves = getAllLegalMoves(color, boardState);
     if (legalMoves.length === 0) return null;
 
     let bestScore = -Infinity;
@@ -2970,13 +2391,6 @@ export function initWizardChess() {
     }
   }
 
-  function stepScriptBackward() {
-    if (moveHistory.length === 0) return false;
-    const lastEntry = moveHistory.pop();
-    restoreBoardSnapshot(lastEntry.snapshot);
-    return true;
-  }
-
   // =========================================================================
   // Feature 1: Toggle On-Screen UI Off/On for Clean Cinematic View
   // =========================================================================
@@ -3012,52 +2426,10 @@ export function initWizardChess() {
     'ArrowLeft',
     'ArrowRight'
   ]);
-  let cameraKeySpeedPct = 35;
-  let cameraRotSpeedPct = 35;
+  const cameraKeySpeedPct = 35;
+  const cameraRotSpeedPct = 35;
   const keyMoveVelocity = new THREE.Vector3(0, 0, 0);
   const keyRotVelocity = { yaw: 0, pitch: 0 };
-
-  function setCameraKeySpeedPercent(pct) {
-    const clamped = Math.max(1, Math.min(200, Math.round(Number(pct) || 10)));
-    cameraKeySpeedPct = clamped;
-    const sliderEl = document.getElementById('input-cam-speed');
-    const valEl = document.getElementById('cam-speed-val');
-    if (sliderEl && Number(sliderEl.value) !== clamped) {
-      sliderEl.value = String(clamped);
-    }
-    if (valEl) {
-      valEl.textContent = `${clamped}%`;
-    }
-    return cameraKeySpeedPct;
-  }
-
-  function setCameraRotSpeedPercent(pct) {
-    const clamped = Math.max(1, Math.min(200, Math.round(Number(pct) || 10)));
-    cameraRotSpeedPct = clamped;
-    const sliderEl = document.getElementById('input-rot-speed');
-    const valEl = document.getElementById('rot-speed-val');
-    if (sliderEl && Number(sliderEl.value) !== clamped) {
-      sliderEl.value = String(clamped);
-    }
-    if (valEl) {
-      valEl.textContent = `${clamped}%`;
-    }
-    return cameraRotSpeedPct;
-  }
-
-  const camSpeedSliderEl = document.getElementById('input-cam-speed');
-  if (camSpeedSliderEl) {
-    camSpeedSliderEl.addEventListener('input', (e) => {
-      setCameraKeySpeedPercent(e.target.value);
-    });
-  }
-
-  const rotSpeedSliderEl = document.getElementById('input-rot-speed');
-  if (rotSpeedSliderEl) {
-    rotSpeedSliderEl.addEventListener('input', (e) => {
-      setCameraRotSpeedPercent(e.target.value);
-    });
-  }
 
   function isTypingInInput(el) {
     if (!el) return false;
@@ -3200,10 +2572,7 @@ export function initWizardChess() {
     const fallDirZ = forwardDirZ * 0.968;
 
     clearSquareHighlights();
-    const outerRingGeo = new THREE.RingGeometry(0.135, 0.175, 36);
-    outerRingGeo.rotateX(-Math.PI / 2);
-    const outerRingMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
-    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+    const outerRing = new THREE.Mesh(checkmateMarkerGeo, dangerMarkerMat);
     outerRing.position.set(homePos.x, BOARD_SURFACE_Y + 0.012, homePos.z);
     squareHighlightsGroup.add(outerRing);
 
@@ -3317,7 +2686,7 @@ export function initWizardChess() {
       turnDot.className = 'turn-dot' + (currentTurn === 'b' ? ' black' : '');
     }
 
-    const legalMoves = getAllLegalMoves(currentTurn);
+    const legalMoves = getAllLegalMoves(currentTurn, boardState);
     const inCheck = isKingInCheck(currentTurn, boardState);
 
     if (legalMoves.length === 0) {
@@ -3442,7 +2811,7 @@ export function initWizardChess() {
     const clickedPiece = boardState[clickedR][clickedC];
     if (clickedPiece && clickedPiece.color === currentTurn) {
       selectedSquare = { r: clickedR, c: clickedC };
-      validMoves = getLegalMovesForPiece(clickedR, clickedC);
+      validMoves = getLegalMovesForPiece(clickedR, clickedC, boardState);
       showSquareHighlights(clickedR, clickedC, validMoves);
       soundEngine.playPieceSelectSound(clickedPiece.type);
     } else {
@@ -3535,9 +2904,6 @@ export function initWizardChess() {
     resetChessBoard(true);
   });
 
-  document.getElementById('btn-checkmate-stepback')?.addEventListener('click', () => {
-    stepScriptBackward();
-  });
   document.getElementById('btn-checkmate-replay')?.addEventListener('click', () => {
     const defCol = checkmateState.defeatedColor || currentTurn;
     const winCol = checkmateState.winnerColor || (defCol === 'w' ? 'b' : 'w');
@@ -3783,6 +3149,7 @@ export function initWizardChess() {
     },
     onExitToHome: () => {
       isChessStagePaused = true;
+      activeMoveSound?.stop(false);
       heldCameraKeys.clear();
       if (aiTimer) {
         clearTimeout(aiTimer);
@@ -3797,13 +3164,12 @@ export function initWizardChess() {
     triggerAIMoveNow,
     resetChessBoard,
     toggleUI,
-    stepScriptBackward,
     triggerCheckmateSequence,
     toggleSound: (force) => soundEngine.toggleSound(force)
   };
 
-  // Startup sequence
-  (async () => {
+  // Startup sequence (returned so the caller can report a failed start)
+  return (async () => {
     await loadAllAssets();
     resetChessBoard(true);
     animate();

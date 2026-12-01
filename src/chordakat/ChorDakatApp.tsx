@@ -11,7 +11,6 @@ import {
   RoundPhase,
   advanceFromRoundResult,
   advanceFromScoreboard,
-  buildOnlineMultiplayerPlayers,
   confirmPlayerPeeked,
   createNewMatch,
   getBotStrategy,
@@ -44,27 +43,12 @@ import {
   AndroidProjectModal,
   HowToPlayModal,
   InGameRenameModal,
-  OnlineMultiplayerModal,
-  OnlineRoomInfo,
   PauseModal,
   SettingsModal,
   SetupModal,
   StatsHistoryModal,
   VictoryPodiumModal,
 } from './components/ModalsAndDrawers';
-
-function getOrCreateClientId(): string {
-  try {
-    const key = 'cdpb_mp_client_id_v1';
-    const existing = sessionStorage.getItem(key);
-    if (existing) return existing;
-    const created = `client_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    sessionStorage.setItem(key, created);
-    return created;
-  } catch {
-    return `client_${Math.random().toString(36).slice(2, 10)}`;
-  }
-}
 
 export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void }) {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
@@ -74,30 +58,25 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   const [isHoldingPeek, setIsHoldingPeek] = useState(false);
   const [renderMode, setRenderMode] = useState<'2.5D' | '3D'>('2.5D');
 
-  const [myPlayerId, setMyPlayerId] = useState<number>(0);
+  const myPlayerId = 0;
   const [myProfileName, setMyProfileName] = useState<string>('Player 1');
   const [myProfileAvatar, setMyProfileAvatar] = useState<string>(AVATAR_IDS[0]);
 
-  const clientIdRef = useRef<string>(getOrCreateClientId());
-  const bcRef = useRef<BroadcastChannel | null>(null);
-  const [wsConnected, setWsConnected] = useState<boolean>(false);
-  const [onlineRoom, setOnlineRoom] = useState<OnlineRoomInfo | null>(null);
-  const [onlineError, setOnlineError] = useState<string | null>(null);
-
   const [shellState, setShellState] = useState<'title' | 'playing' | 'paused' | 'gameover'>('title');
 
-  const [matchState, setMatchState] = useState<MatchState>(() => {
-    const saved = loadActiveMatchState();
-    if (saved && saved.phase !== RoundPhase.MATCH_OVER) {
-      return saved;
-    }
-    return createNewMatch({
-      mode: GameMode.VS_BOTS,
-      difficulty: loadSettings().botDifficulty,
-      totalRounds: loadSettings().defaultRounds,
-      timerEnabled: loadSettings().timerEnabled,
-    });
-  });
+  const [savedMatch] = useState(loadActiveMatchState);
+  const [hasStartedMatch, setHasStartedMatch] = useState(savedMatch !== null);
+  const [matchState, setMatchState] = useState<MatchState>(
+    () =>
+      savedMatch ??
+      createNewMatch({
+        mode: GameMode.VS_BOTS,
+        difficulty: settings.botDifficulty,
+        totalRounds: settings.defaultRounds,
+        timerEnabled: settings.timerEnabled,
+      })
+  );
+  const canContinue = hasStartedMatch && matchState.phase !== RoundPhase.MATCH_OVER;
 
   const lang = settings.language;
   const s = STRINGS[lang];
@@ -106,230 +85,18 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   useEffect(() => {
     audioHaptics.configure({
       soundEnabled: settings.soundEnabled,
-      musicEnabled: settings.musicEnabled,
       vibrationEnabled: settings.vibrationEnabled,
     });
     saveSettings(settings);
   }, [settings]);
 
   useEffect(() => {
-    saveActiveMatchState(matchState);
-  }, [matchState]);
-
-  // Multi-Tab BroadcastChannel for 6-Digit Room Code sync (works on Vercel static builds too!)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
-    const bc = new BroadcastChannel('gamekhelbo_cdpb_rooms_v1');
-    bcRef.current = bc;
-    setWsConnected(true);
-
-    bc.onmessage = (event) => {
-      const data = event.data;
-      if (!data || typeof data !== 'object') return;
-
-      if (data.type === 'room:join_request') {
-        setOnlineRoom((prev) => {
-          if (!prev || prev.roomCode !== data.roomCode) return prev;
-          const emptyBotSeat = prev.seats.find((st) => st.isBot);
-          const targetSeatId = emptyBotSeat ? emptyBotSeat.seatId : 1;
-          const updatedRoom: OnlineRoomInfo = {
-            ...prev,
-            seats: prev.seats.map((st) =>
-              st.seatId === targetSeatId
-                ? {
-                    seatId: targetSeatId,
-                    clientId: data.clientId,
-                    name: data.playerName || `Player ${targetSeatId + 1}`,
-                    nameBn: data.playerName || `খেলোয়াড় ${targetSeatId + 1}`,
-                    avatarId: data.avatarId || AVATAR_IDS[targetSeatId],
-                    isBot: false,
-                    connected: true,
-                  }
-                : st
-            ),
-          };
-          bc.postMessage({
-            type: 'room:state_sync',
-            room: updatedRoom,
-            joinedClientId: data.clientId,
-            assignedSeatId: targetSeatId,
-          });
-          return updatedRoom;
-        });
-      } else if (data.type === 'room:state_sync') {
-        const syncedRoom: OnlineRoomInfo = data.room;
-        if (data.joinedClientId === clientIdRef.current) {
-          setMyPlayerId(Number(data.assignedSeatId ?? 1));
-          setOnlineError(null);
-          setOnlineRoom(syncedRoom);
-        } else if (onlineRoom && syncedRoom.roomCode === onlineRoom.roomCode) {
-          setOnlineRoom(syncedRoom);
-        }
-        if (syncedRoom.status === 'PLAYING' && syncedRoom.matchState) {
-          setMatchState(syncedRoom.matchState);
-          setActiveModal((curr) => (curr === 'onlineLobby' ? 'none' : curr));
-          setShellState(
-            syncedRoom.matchState.phase === RoundPhase.MATCH_OVER ? 'gameover' : 'playing'
-          );
-        }
-      }
-    };
-
-    return () => {
-      bc.close();
-      bcRef.current = null;
-    };
-  }, [onlineRoom]);
+    if (hasStartedMatch) saveActiveMatchState(matchState);
+  }, [matchState, hasStartedMatch]);
 
   const handleUpdateSettings = useCallback((partial: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
   }, []);
-
-  const handleCreateOnlineRoom = useCallback(() => {
-    setOnlineError(null);
-    const roomCode = String(Math.floor(100000 + Math.random() * 900000));
-    setMyPlayerId(0);
-    const createdRoom: OnlineRoomInfo = {
-      roomCode,
-      hostClientId: clientIdRef.current,
-      status: 'LOBBY',
-      difficulty: settings.botDifficulty,
-      totalRounds: settings.defaultRounds,
-      timerEnabled: settings.timerEnabled,
-      seats: [
-        {
-          seatId: 0,
-          clientId: clientIdRef.current,
-          name: myProfileName,
-          nameBn: myProfileName,
-          avatarId: myProfileAvatar,
-          isBot: false,
-          connected: true,
-        },
-        {
-          seatId: 1,
-          clientId: null,
-          name: 'Rahim (AI)',
-          nameBn: 'রহিম (AI)',
-          avatarId: 'rahim',
-          isBot: true,
-          connected: false,
-        },
-        {
-          seatId: 2,
-          clientId: null,
-          name: 'Karim (AI)',
-          nameBn: 'করিম (AI)',
-          avatarId: 'karim',
-          isBot: true,
-          connected: false,
-        },
-        {
-          seatId: 3,
-          clientId: null,
-          name: 'Jabbar (AI)',
-          nameBn: 'জব্বার (AI)',
-          avatarId: 'jabbar',
-          isBot: true,
-          connected: false,
-        },
-      ],
-      matchState: null,
-    };
-    setOnlineRoom(createdRoom);
-  }, [
-    myProfileName,
-    myProfileAvatar,
-    settings.botDifficulty,
-    settings.defaultRounds,
-    settings.timerEnabled,
-  ]);
-
-  const handleOpenOnlineMultiplayer = useCallback(() => {
-    setActiveModal('onlineLobby');
-    if (!onlineRoom || onlineRoom.status === 'PLAYING') {
-      handleCreateOnlineRoom();
-    }
-  }, [onlineRoom, handleCreateOnlineRoom]);
-
-  const handleJoinOnlineRoomByCode = useCallback(
-    (code: string) => {
-      const cleaned = code.trim();
-      if (cleaned.length !== 6) return;
-      setOnlineError(null);
-
-      if (bcRef.current) {
-        bcRef.current.postMessage({
-          type: 'room:join_request',
-          roomCode: cleaned,
-          clientId: clientIdRef.current,
-          playerName: myProfileName,
-          avatarId: myProfileAvatar,
-        });
-      }
-
-      // Also allow immediate join simulation if testing on single tab
-      window.setTimeout(() => {
-        setOnlineRoom((prev) => {
-          if (prev && prev.roomCode === cleaned) return prev;
-          return {
-            roomCode: cleaned,
-            hostClientId: 'host_remote',
-            status: 'LOBBY',
-            difficulty: settings.botDifficulty,
-            totalRounds: settings.defaultRounds,
-            timerEnabled: settings.timerEnabled,
-            seats: [
-              {
-                seatId: 0,
-                clientId: 'host_remote',
-                name: 'Host Player',
-                nameBn: 'হোস্ট খেলোয়াড়',
-                avatarId: 'zamindar',
-                isBot: false,
-                connected: true,
-              },
-              {
-                seatId: 1,
-                clientId: clientIdRef.current,
-                name: myProfileName,
-                nameBn: myProfileName,
-                avatarId: myProfileAvatar,
-                isBot: false,
-                connected: true,
-              },
-              {
-                seatId: 2,
-                clientId: null,
-                name: 'Karim (AI)',
-                nameBn: 'করিম (AI)',
-                avatarId: 'karim',
-                isBot: true,
-                connected: false,
-              },
-              {
-                seatId: 3,
-                clientId: null,
-                name: 'Jabbar (AI)',
-                nameBn: 'জব্বার (AI)',
-                avatarId: 'jabbar',
-                isBot: true,
-                connected: false,
-              },
-            ],
-            matchState: null,
-          };
-        });
-      }, 300);
-    },
-    [
-      myProfileName,
-      myProfileAvatar,
-      settings.botDifficulty,
-      settings.defaultRounds,
-      settings.timerEnabled,
-    ]
-  );
 
   const handleRenameMyPlayer = useCallback(
     (newName: string, newAvatarId: string) => {
@@ -337,29 +104,14 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       setMyProfileName(cleaned);
       setMyProfileAvatar(newAvatarId);
       setMatchState((prev) => renamePlayerInMatch(prev, myPlayerId, cleaned, newAvatarId));
-
-      if (onlineRoom) {
-        setOnlineRoom((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            seats: prev.seats.map((st) =>
-              st.seatId === myPlayerId
-                ? { ...st, name: cleaned, nameBn: cleaned, avatarId: newAvatarId }
-                : st
-            ),
-          };
-        });
-      }
     },
-    [myPlayerId, onlineRoom]
+    []
   );
 
   const startMatchWithMode = useCallback(
     (
       mode: GameMode,
       customConfig?: {
-        roomCode?: string;
         difficulty?: BotDifficulty;
         totalRounds?: 3 | 5 | 10;
         timerEnabled?: boolean;
@@ -374,10 +126,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       setIsHoldingPeek(false);
       setDockCollapsed(false);
 
-      if (mode === GameMode.VS_BOTS) {
-        setMyPlayerId(0);
-      }
-
       const defaultVsBotsPlayers = DEFAULT_PLAYERS_VS_BOTS.map((p, idx) =>
         idx === 0
           ? {
@@ -391,13 +139,13 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
       const nextMatch = createNewMatch({
         mode,
-        roomCode: customConfig?.roomCode,
         difficulty: customConfig?.difficulty ?? settings.botDifficulty,
         totalRounds: customConfig?.totalRounds ?? settings.defaultRounds,
         timerEnabled: customConfig?.timerEnabled ?? settings.timerEnabled,
         players: customConfig?.players ?? defaultVsBotsPlayers,
       });
       setMatchState(nextMatch);
+      setHasStartedMatch(true);
       audioHaptics.playShuffle();
     },
     [
@@ -408,35 +156,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       settings.timerEnabled,
     ]
   );
-
-  const handleStartOnlineMatchFromLobby = useCallback(() => {
-    const joinedHumans = onlineRoom
-      ? onlineRoom.seats
-          .filter((st) => !st.isBot)
-          .map((st) => ({
-            seatId: st.seatId,
-            name: st.name,
-            nameBn: st.nameBn,
-            avatarId: st.avatarId,
-          }))
-      : [{ seatId: 0, name: myProfileName, nameBn: myProfileName, avatarId: myProfileAvatar }];
-
-    startMatchWithMode(GameMode.ONLINE_MULTIPLAYER, {
-      roomCode: onlineRoom?.roomCode ?? '482915',
-      difficulty: onlineRoom?.difficulty ?? settings.botDifficulty,
-      totalRounds: onlineRoom?.totalRounds ?? settings.defaultRounds,
-      timerEnabled: onlineRoom?.timerEnabled ?? settings.timerEnabled,
-      players: buildOnlineMultiplayerPlayers(joinedHumans),
-    });
-  }, [
-    onlineRoom,
-    myProfileName,
-    myProfileAvatar,
-    settings.botDifficulty,
-    settings.defaultRounds,
-    settings.timerEnabled,
-    startMatchWithMode,
-  ]);
 
   const handleSetHoldingPeek = useCallback((holding: boolean) => {
     setIsHoldingPeek((prev) => {
@@ -535,6 +254,16 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.body.dataset.activeGame !== 'chor-dakat') return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Let a focused button or link handle its own Enter/Space. The peek button
+      // only reacts to a pointer, so Space must still peek while it has focus.
+      if (
+        (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') &&
+        e.target instanceof Element &&
+        e.target.closest('button:not([data-hold-peek]), a')
+      ) {
+        return;
+      }
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -546,7 +275,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       if (shellState === 'title') {
         if (e.code === 'Enter' || e.code === 'Space') {
           e.preventDefault();
-          startMatchWithMode(GameMode.VS_BOTS);
+          if (canContinue) setShellState('playing');
+          else startMatchWithMode(GameMode.VS_BOTS);
         }
         return;
       }
@@ -592,11 +322,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
           matchState.phase === RoundPhase.POLICE_GUESS
         ) {
           const policePlayer = matchState.players[matchState.policePlayerId];
-          const canGuess =
-            !policePlayer?.isBot &&
-            (matchState.mode !== GameMode.ONLINE_MULTIPLAYER ||
-              matchState.policePlayerId === myPlayerId);
-          if (canGuess) {
+          if (!policePlayer?.isBot) {
             const idx = e.code === 'Digit1' ? 0 : 1;
             const targetId = matchState.suspectPlayerIds[idx];
             if (typeof targetId === 'number') {
@@ -623,8 +349,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   }, [
     shellState,
     activeModal,
+    canContinue,
     matchState,
-    myPlayerId,
     settings.soundEnabled,
     settings.language,
     startMatchWithMode,
@@ -671,11 +397,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   const myRole = matchState.currentRoles[myPlayerId] ?? Role.BABU;
   const babuPlayer = matchState.players[matchState.babuPlayerId] ?? matchState.players[0];
   const policePlayer = matchState.players[matchState.policePlayerId] ?? matchState.players[1];
-  const hasMyPlayerConfirmedPeek = matchState.peekedPlayers.includes(myPlayerId);
-  const canLocalPlayerGuessPolice =
-    !policePlayer.isBot &&
-    (matchState.mode !== GameMode.ONLINE_MULTIPLAYER ||
-      matchState.policePlayerId === myPlayerId);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none bg-[#1A0F0A]">
@@ -728,7 +449,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
               <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#23140D]/90 border border-[#F59E0B]/30">
                 <img
-                  src="/assets/aistudio/Neon_GameKhelbo_Gaming_Mascot_Logo_b7e32b16.png"
+                  src="/assets/aistudio/logo.webp"
                   alt="GAME KHELBO"
                   className="w-6 h-6 object-contain"
                 />
@@ -825,6 +546,15 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
             </div>
 
             <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+              {canContinue && (
+                <button
+                  type="button"
+                  onClick={() => setShellState('playing')}
+                  className="sm:col-span-2 min-h-[52px] px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#052E16] font-bold text-base shadow-xl transition-transform active:scale-98 whitespace-nowrap"
+                >
+                  {s.resumeGame}
+                </button>
+              )}
               <button
                 type="button"
                 data-start="true"
@@ -835,16 +565,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
               </button>
               <button
                 type="button"
-                data-testid="open-online-multiplayer-btn"
-                onClick={handleOpenOnlineMultiplayer}
-                className="min-h-[52px] px-3.5 py-3 rounded-xl bg-[#26150D] hover:bg-[#382014] border-2 border-[#F59E0B] text-[#FEF3C7] font-bold text-sm shadow-lg transition-colors whitespace-nowrap truncate"
-              >
-                {s.onlineMultiplayer}
-              </button>
-              <button
-                type="button"
                 onClick={() => setActiveModal('setup')}
-                className="min-h-[52px] px-4 py-3 rounded-xl bg-[#1F110A] hover:bg-[#2F1A10] border border-[#F59E0B]/35 text-[#D6C7B2] font-bold text-sm transition-colors whitespace-nowrap"
+                className="sm:col-span-2 min-h-[52px] px-4 py-3 rounded-xl bg-[#1F110A] hover:bg-[#2F1A10] border border-[#F59E0B]/35 text-[#D6C7B2] font-bold text-sm transition-colors whitespace-nowrap"
               >
                 {s.setupMatch}
               </button>
@@ -853,7 +575,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
           {/* Flat Control Hint Line */}
           <div className="text-center text-xs text-[#D6C7B2]/90 tracking-wide">
-            6-Digit Online Multiplayer (2 Players + 2 AI · 3 Players + 1 AI) · Editable Name · Locked Chit Roles
+            You + 3 AI Bots · Editable Name · Locked Chit Roles
           </div>
         </main>
       )}
@@ -890,23 +612,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                       {matchState.totalScores[myPlayerId] ?? 0}
                     </span>
                   </div>
-                  {matchState.mode === GameMode.ONLINE_MULTIPLAYER && matchState.roomCode && (
-                    <>
-                      <div className="h-6 w-[1px] bg-[#F59E0B]/25 hidden sm:block" />
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal('onlineLobby')}
-                        className="hidden sm:block text-left whitespace-nowrap"
-                      >
-                        <span className="text-[10px] font-bold uppercase text-[#38BDF8] block leading-none">
-                          ROOM CODE
-                        </span>
-                        <span className="text-sm font-bold font-mono-num text-[#FEF3C7]">
-                          {matchState.roomCode}
-                        </span>
-                      </button>
-                    </>
-                  )}
                 </div>
               </div>
 
@@ -1083,16 +788,12 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                             ? `🔒 ${formatBilingualRoleName(myRole)} · ${ROLE_METADATA[myRole].pointsLabel} PTS (Locked)`
                             : `${lang === 'bn' ? myPlayer.nameBn : myPlayer.name}: Hold button or your chit on table`}
                         </span>
-                        {matchState.mode === GameMode.ONLINE_MULTIPLAYER && matchState.roomCode && (
-                          <span className="text-[11px] font-mono-num text-[#38BDF8] shrink-0">
-                            Code: {matchState.roomCode}
-                          </span>
-                        )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
+                          data-hold-peek
                           onPointerDown={() => handleSetHoldingPeek(true)}
                           onPointerUp={() => handleSetHoldingPeek(false)}
                           onPointerLeave={() => handleSetHoldingPeek(false)}
@@ -1108,13 +809,10 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
                         <button
                           type="button"
-                          disabled={hasMyPlayerConfirmedPeek}
                           onClick={handleConfirmPeek}
                           className="min-h-[52px] px-3 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-60 text-[#1C0D06] font-bold text-base shadow-lg transition-colors whitespace-nowrap truncate"
                         >
-                          {hasMyPlayerConfirmedPeek
-                            ? s.waitingOthersPeek
-                            : `${s.confirmPeek} →`}
+                          {`${s.confirmPeek} →`}
                         </button>
                       </div>
                     </div>
@@ -1150,9 +848,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                         <span className="truncate">
                           {policePlayer.isBot
                             ? `${lang === 'bn' ? policePlayer.nameBn : policePlayer.name} ${s.policeTurnBot}`
-                            : canLocalPlayerGuessPolice
-                            ? s.policeTurnHuman
-                            : `${lang === 'bn' ? policePlayer.nameBn : policePlayer.name} ${s.policeTurnOtherHuman}`}
+                            : s.policeTurnHuman}
                         </span>
                       </div>
 
@@ -1163,7 +859,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                             <button
                               key={suspectId}
                               type="button"
-                              disabled={!canLocalPlayerGuessPolice}
+                              disabled={policePlayer.isBot}
                               onClick={() => handleSelectSuspect(suspectId)}
                               className="min-h-[52px] px-3 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#DC2626] disabled:opacity-50 border border-[#FCA5A5]/40 text-white font-bold text-base shadow flex items-center justify-center gap-2 transition-colors whitespace-nowrap truncate"
                             >
@@ -1274,29 +970,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
         />
       )}
 
-      {/* 6. ONLINE MULTIPLAYER (6-DIGIT CODE) MODAL */}
-      {activeModal === 'onlineLobby' && (
-        <OnlineMultiplayerModal
-          lang={lang}
-          wsConnected={wsConnected}
-          room={onlineRoom}
-          mySeatId={myPlayerId}
-          errorMessage={onlineError}
-          playerName={myProfileName}
-          playerAvatarId={myProfileAvatar}
-          onUpdateMyProfile={handleRenameMyPlayer}
-          onCreateNewRoom={handleCreateOnlineRoom}
-          onJoinRoomByCode={handleJoinOnlineRoomByCode}
-          onUpdateRoomConfig={(cfg) => {
-            if (!onlineRoom) return;
-            setOnlineRoom((prev) => (prev ? { ...prev, ...cfg } : prev));
-          }}
-          onStartOnlineMatch={handleStartOnlineMatchFromLobby}
-          onClose={() => setActiveModal('none')}
-        />
-      )}
-
-      {/* 7. IN-GAME PLAYER NAME & ICON EDITOR */}
+      {/* 6. IN-GAME PLAYER NAME & ICON EDITOR */}
       {activeModal === 'renameInGame' && (
         <InGameRenameModal
           lang={lang}
@@ -1313,7 +987,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
         />
       )}
 
-      {/* 8. SECONDARY MODALS */}
+      {/* 7. SECONDARY MODALS */}
       {activeModal === 'setup' && (
         <SetupModal
           lang={lang}
@@ -1321,7 +995,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
           settings={settings}
           players={matchState.players}
           onClose={() => setActiveModal('none')}
-          onOpenOnlineLobby={handleOpenOnlineMultiplayer}
           onStartConfiguredMatch={(cfg) => {
             handleUpdateSettings({
               botDifficulty: cfg.difficulty,

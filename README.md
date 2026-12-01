@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/assets/aistudio/Neon_GameKhelbo_Gaming_Mascot_Logo_b7e32b16.png" alt="GAME KHELBO logo" width="160" />
+<img src="public/assets/aistudio/logo.webp" alt="GAME KHELBO logo" width="160" />
 
 # GAME KHELBO
 
@@ -10,7 +10,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 
 </div>
 
-![Desk Racer: an elevated race track looping around a desk at night](public/assets/aistudio/image_feedc408.png)
+![Desk Racer: an elevated race track looping around a desk at night](public/assets/aistudio/desk-racer.webp)
 
 ## Games
 
@@ -38,7 +38,7 @@ npm run dev
 
 Open <http://localhost:3000>. The dev server listens on `0.0.0.0`, so other devices on your network can also reach it.
 
-No API keys or environment variables are needed. The code doesn't currently use the values in `.env.example`.
+No API keys or environment variables are needed.
 
 ### Scripts
 
@@ -48,9 +48,8 @@ No API keys or environment variables are needed. The code doesn't currently use 
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
-| `npm run clean` | Deletes `dist/` and `server.js` (Unix-like shells) |
-
-There is no automated test suite yet.
+| `npm test` | Runs the chess rules and Chor Dakat tests |
+| `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
 
@@ -122,11 +121,11 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 - **Match setup:** 3, 5 or 10 rounds, three bot difficulties and an optional 15-second Police timer. If time runs out, a suspect is picked at random.
 - **Table:** switch between 2.5D icons and 3D figurines.
 - **Player options:** edit names, switch language, and control sound and vibration.
-- **Saved data:** settings, the current match and the last 30 completed matches are kept in the browser's `localStorage`.
+- **Saved data:** settings, the current match (choose **Resume Match** on the title screen) and the last 30 completed matches are kept in the browser's `localStorage`.
 
 | Key | Action |
 | --- | --- |
-| `Enter` / `Space` | Start a bot match from the title screen |
+| `Enter` / `Space` | Continue the saved match, or start a new one, from the title screen |
 | Hold `Space` | Peek at your chit |
 | `1` / `2` | Choose a suspect when you are Police |
 | `P` / `Esc` | Pause / resume |
@@ -148,8 +147,6 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
 | Hosting | Static site, configured for Vercel |
 
-Desk Racer also sets up a Rapier world and colliders, but does not step the simulation. The custom controller handles kart movement.
-
 ## Project structure
 
 ```text
@@ -162,17 +159,18 @@ Desk Racer also sets up a Rapier world and colliders, but does not step the simu
 │   ├── physics/                  # Kart physics, AI rivals and lap logic
 │   ├── scene/                    # Desk Racer track, kart, desk, room and lighting
 │   ├── chess/
-│   │   ├── wizardChessEngine.js  # Chess scene, rules, AI and input
+│   │   ├── chessRules.js         # Legal moves and check detection
+│   │   ├── wizardChessEngine.js  # Chess scene, AI and input
 │   │   └── wizardChessAudio.js   # Chess sound effects
 │   └── chordakat/
-│       ├── ChorDakatApp.tsx      # Game flow, interface and room lobby
+│       ├── ChorDakatApp.tsx      # Game flow and interface
 │       ├── game/                 # Rules, bots, translations, storage and audio
 │       ├── components/           # 2.5D and 3D tables, icons and dialogs
 │       └── android/              # Sample Kotlin code shown in the game
 ├── public/assets/
 │   ├── audio/                    # Desk Racer sound samples
 │   ├── data/                     # Track spline and desk layout
-│   └── aistudio/                 # Site images and archived AI Studio files
+│   └── aistudio/                 # Site images
 ├── vite.config.ts
 └── vercel.json
 ```
@@ -181,20 +179,15 @@ Desk Racer also sets up a Rapier world and colliders, but does not step the simu
 
 - `index.html` loads `src/main.js`, which shows and hides the portal and game containers. There is no router.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
-- Chor Dakat Police Babu mounts as a React app inside its container. `src/main.tsx` and `src/App.tsx` are unused starter files.
+- Chor Dakat Police Babu mounts as a React app inside its container.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
 - Run-time assets belong in `public/` and use root-relative URLs such as `/assets/data/track_spline.json`.
 
 ### 3D models
 
-The detailed models are not in this repository. They are downloaded from `gstatic.com` at run time:
+Desk Racer's detailed models are not in this repository. They are downloaded from `gstatic.com` at run time, then looked for in the optional folder `public/assets/models/`. If a model can't be loaded, the game uses a version generated in code.
 
-| Game | Optional local folder | Load order |
-| --- | --- | --- |
-| Desk Racer | `public/assets/models/` | Remote, then local |
-| Wizard Chess 3D | `public/assets/glb/` | Local, then remote |
-
-If a model can't be loaded, the game uses a version generated in code. Fonts come from Google Fonts.
+Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 ### Adding a game
 
@@ -210,22 +203,19 @@ If a model can't be loaded, the game uses a version generated in code. Fonts com
 
 | Setting | Value |
 | --- | --- |
-| Install command | `npm install --legacy-peer-deps` |
+| Install command | `npm ci --legacy-peer-deps` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 
 For another static host, run `npm run build` and upload `dist/`. Serve it from the domain root because asset URLs start with `/`.
 
-Everything in `public/` is included in the deployed site, including the archived files in `public/assets/aistudio/`. Don't put private files there.
+Everything in `public/` is included in the deployed site. Don't put private files there.
 
 ## Known limitations
 
-- **Room codes don't provide online play.** Chor Dakat rooms use `BroadcastChannel`, which only connects tabs in the same browser on the same site. Lobby joins are shared, but match starts and moves are not. Matches with more than one human seat can't move past the peek step. Entering an unknown code opens a simulated lobby instead of showing an error. Online play needs a shared backend.
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
-- **Chor Dakat has no background music.** The ambience setting is saved, but no music is implemented.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
-- **The initial download is large.** All three games share one JavaScript bundle of about 5.8 MB (2.1 MB gzipped).
-- **Site metadata is out of date.** The page title and descriptions in `index.html` and `metadata.json` still describe an earlier maintenance page.
+- **The initial download is large.** All three games share one JavaScript bundle of about 1.5 MB (0.4 MB gzipped).
 
 ## License
 

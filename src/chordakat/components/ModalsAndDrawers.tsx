@@ -22,7 +22,6 @@ import { AvatarIconSvg, RoleIconSvg } from './RoleIcons';
 
 export type ActiveModalType =
   | 'none'
-  | 'onlineLobby'
   | 'renameInGame'
   | 'setup'
   | 'howToPlay'
@@ -30,395 +29,7 @@ export type ActiveModalType =
   | 'settings'
   | 'androidCode';
 
-export interface OnlineSeatInfo {
-  seatId: number;
-  clientId: string | null;
-  name: string;
-  nameBn: string;
-  avatarId: string;
-  isBot: boolean;
-  connected: boolean;
-}
-
-export interface OnlineRoomInfo {
-  roomCode: string;
-  hostClientId: string;
-  status: 'LOBBY' | 'PLAYING';
-  difficulty: BotDifficulty;
-  totalRounds: 3 | 5 | 10;
-  timerEnabled: boolean;
-  seats: OnlineSeatInfo[];
-  matchState: MatchState | null;
-}
-
 const AVATAR_OPTIONS = [...AVATAR_IDS];
-
-export const OnlineMultiplayerModal: React.FC<{
-  lang: Language;
-  wsConnected: boolean;
-  room: OnlineRoomInfo | null;
-  mySeatId: number;
-  errorMessage: string | null;
-  playerName: string;
-  playerAvatarId: string;
-  onUpdateMyProfile: (name: string, avatarId: string) => void;
-  onCreateNewRoom: () => void;
-  onJoinRoomByCode: (code: string) => void;
-  onUpdateRoomConfig: (cfg: {
-    difficulty?: BotDifficulty;
-    totalRounds?: 3 | 5 | 10;
-    timerEnabled?: boolean;
-  }) => void;
-  onStartOnlineMatch: () => void;
-  onClose: () => void;
-}> = ({
-  lang,
-  wsConnected,
-  room,
-  mySeatId,
-  errorMessage,
-  playerName,
-  playerAvatarId,
-  onUpdateMyProfile,
-  onCreateNewRoom,
-  onJoinRoomByCode,
-  onUpdateRoomConfig,
-  onStartOnlineMatch,
-  onClose,
-}) => {
-  const s = STRINGS[lang];
-  const [joinCodeInput, setJoinCodeInput] = useState('');
-  const [localName, setLocalName] = useState(playerName);
-  const [localAvatar, setLocalAvatar] = useState(playerAvatarId);
-  const [copiedCode, setCopiedCode] = useState(false);
-
-  const realHumanCount = room ? room.seats.filter((st) => !st.isBot).length : 1;
-  const aiBotCount = 4 - realHumanCount;
-
-  const handleCopyCode = () => {
-    if (!room?.roomCode) return;
-    navigator.clipboard?.writeText(room.roomCode).catch(() => {});
-    setCopiedCode(true);
-    window.setTimeout(() => setCopiedCode(false), 1800);
-  };
-
-  const handleNameInputChange = (val: string) => {
-    setLocalName(val);
-    if (val.trim()) {
-      onUpdateMyProfile(val.trim(), localAvatar);
-    }
-  };
-
-  const handleSelectAvatar = (av: string) => {
-    setLocalAvatar(av);
-    onUpdateMyProfile(localName.trim() || 'Player 1', av);
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 pointer-events-auto"
-      style={{ backgroundColor: 'rgba(14, 8, 5, 0.88)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={s.onlineLobbyTitle}
-    >
-      <div className="w-full max-w-2xl rounded-2xl bg-[#23140D] border-2 border-[#F59E0B] shadow-2xl p-4 sm:p-6 text-[#FAF3E8] max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F59E0B]/25">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold font-display text-[#FDE68A]">
-              {s.onlineLobbyTitle}
-            </h2>
-            <p className="text-xs text-[#D6C7B2] mt-0.5">{s.onlineLobbySub}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Online Multiplayer Lobby"
-            className="px-3 py-1.5 rounded-lg bg-[#3B2114] hover:bg-[#4E2C1B] text-xs font-semibold text-[#FDE68A] transition-colors whitespace-nowrap shrink-0"
-          >
-            ✕ Close
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#160C07] border border-[#F59E0B]/30">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#FCD34D] mb-1">
-                  Your Player Name (Editable Anytime)
-                </label>
-                <input
-                  type="text"
-                  aria-label="Your Player Name"
-                  value={localName}
-                  maxLength={22}
-                  onChange={(e) => handleNameInputChange(e.target.value)}
-                  placeholder="Enter your name..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#23140D] border border-[#F59E0B]/40 text-sm font-bold text-[#FEF3C7] focus:outline-none focus:border-[#F59E0B]"
-                />
-              </div>
-
-              <div>
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#FCD34D] mb-1">
-                  Choose Your Character Icon
-                </span>
-                <div className="flex items-center gap-2">
-                  {AVATAR_OPTIONS.map((av) => (
-                    <button
-                      key={av}
-                      type="button"
-                      onClick={() => handleSelectAvatar(av)}
-                      aria-label={`Select character icon ${av}`}
-                      className={`p-0.5 rounded-full transition-transform ${
-                        localAvatar === av
-                          ? 'ring-2 ring-[#F59E0B] scale-110'
-                          : 'opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      <AvatarIconSvg avatarId={av} className="w-10 h-10" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-2.5 pt-2 border-t border-[#F59E0B]/15 flex items-center justify-between text-xs text-[#A89984]">
-              <span>🔒 {s.roleLockedNotice}</span>
-              <span className="font-mono-num text-[#34D399]">
-                {wsConnected ? 'Live Server Connected' : 'Local / Multi-Tab Sync Ready'}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#1A0E08] border-2 border-[#F59E0B]/60 flex flex-col justify-between">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#FCD34D]">
-                  {s.your6DigitCode} (Seat #{mySeatId + 1})
-                </div>
-                <div
-                  data-testid="room-code-display"
-                  className="mt-1.5 text-3xl font-bold font-mono-num tracking-[0.22em] text-[#FEF3C7] bg-[#2B170D] px-3 py-2 rounded-lg border border-[#F59E0B]/40 text-center"
-                >
-                  {room?.roomCode ?? '------'}
-                </div>
-              </div>
-              <div className="mt-2.5 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="flex-1 py-2 px-3 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#1C0D06] text-xs font-bold transition-colors whitespace-nowrap"
-                >
-                  {copiedCode ? '✓ Code Copied!' : 'Copy 6-Digit Code'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onCreateNewRoom}
-                  className="py-2 px-2.5 rounded-lg bg-[#3B2114] hover:bg-[#4E2C1B] text-[#FDE68A] text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  New Code
-                </button>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-[#160C07] border border-[#F59E0B]/30 flex flex-col justify-between">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#FCD34D]">
-                  {s.joinWithCodeLabel}
-                </label>
-                <p className="text-[11px] text-[#A89984] mt-0.5">
-                  Enter the 1st player’s 6-digit code to join their table:
-                </p>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  aria-label="Enter 6-Digit Room Code"
-                  value={joinCodeInput}
-                  onChange={(e) => setJoinCodeInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                  placeholder="e.g. 482915"
-                  className="mt-1.5 w-full px-3 py-2 rounded-lg bg-[#23140D] border border-[#F59E0B]/40 text-lg font-bold font-mono-num tracking-[0.2em] text-[#FEF3C7] text-center focus:outline-none focus:border-[#F59E0B]"
-                />
-              </div>
-
-              <button
-                type="button"
-                disabled={joinCodeInput.length !== 6}
-                onClick={() => onJoinRoomByCode(joinCodeInput)}
-                className="mt-2.5 w-full py-2 px-3 rounded-lg bg-[#38BDF8] hover:bg-[#0284C7] disabled:opacity-40 text-[#082F49] text-xs font-bold transition-colors whitespace-nowrap"
-              >
-                {s.joinRoomBtn} →
-              </button>
-            </div>
-          </div>
-
-          {errorMessage && (
-            <div className="p-2.5 rounded-xl bg-[#451A1A] border border-[#EF4444] text-xs font-semibold text-[#FCA5A5] text-center">
-              {errorMessage}
-            </div>
-          )}
-
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#FCD34D]">
-                Table Seats ({realHumanCount} Real Player{realHumanCount > 1 ? 's' : ''} +{' '}
-                {aiBotCount} AI Bot{aiBotCount !== 1 ? 's' : ''})
-              </span>
-              <span className="text-xs text-[#34D399] font-semibold">
-                {aiBotCount > 0
-                  ? `${aiBotCount} empty seat${aiBotCount > 1 ? 's' : ''} auto-filled by AI`
-                  : 'Full 4-Human Table!'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(room?.seats ?? [
-                {
-                  seatId: 0,
-                  clientId: 'me',
-                  name: localName || 'Player 1',
-                  nameBn: localName || 'খেলোয়াড় ১',
-                  avatarId: localAvatar,
-                  isBot: false,
-                  connected: true,
-                },
-                {
-                  seatId: 1,
-                  clientId: null,
-                  name: 'Player 2',
-                  nameBn: 'খেলোয়াড় ২',
-                  avatarId: 'rahim',
-                  isBot: true,
-                  connected: false,
-                },
-                {
-                  seatId: 2,
-                  clientId: null,
-                  name: 'Player 3',
-                  nameBn: 'খেলোয়াড় ৩',
-                  avatarId: 'karim',
-                  isBot: true,
-                  connected: false,
-                },
-                {
-                  seatId: 3,
-                  clientId: null,
-                  name: 'Player 4',
-                  nameBn: 'খেলোয়াড় ৪',
-                  avatarId: 'jabbar',
-                  isBot: true,
-                  connected: false,
-                },
-              ]).map((seat) => {
-                const isMe = seat.seatId === mySeatId;
-                return (
-                  <div
-                    key={seat.seatId}
-                    className={`flex items-center gap-3 p-2.5 rounded-xl border ${
-                      isMe
-                        ? 'bg-[#2E190E] border-[#F59E0B]'
-                        : !seat.isBot
-                        ? 'bg-[#17281F] border-[#10B981]/50'
-                        : 'bg-[#160C07] border-[#F59E0B]/20'
-                    }`}
-                  >
-                    <AvatarIconSvg avatarId={seat.avatarId} className="w-11 h-11" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold text-[#FEF3C7] truncate">
-                          {seat.name}
-                        </span>
-                        {isMe && (
-                          <span className="text-[11px] font-bold text-[#F59E0B] shrink-0">
-                            · You
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-[#A89984] truncate">
-                        {seat.isBot
-                          ? 'AI Bot Standby · Joins if no human enters code'
-                          : seat.seatId === 0
-                          ? 'Room Host · Human Player'
-                          : 'Joined via 6-Digit Code · Human Player'}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {room && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-2.5 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
-                <span className="block text-[11px] font-bold uppercase text-[#FCD34D] mb-1.5">
-                  {s.roundsCount}
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {([3, 5, 10] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => onUpdateRoomConfig({ totalRounds: r })}
-                      className={`py-1.5 rounded-lg text-xs font-bold font-mono-num transition-colors ${
-                        room.totalRounds === r
-                          ? 'bg-[#F59E0B] text-[#1C0D06]'
-                          : 'bg-[#23140D] text-[#D6C7B2]'
-                      }`}
-                    >
-                      {r}R
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
-                <span className="block text-[11px] font-bold uppercase text-[#FCD34D] mb-1.5">
-                  AI Bot Difficulty
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {([BotDifficulty.EASY, BotDifficulty.MEDIUM, BotDifficulty.HARD] as const).map(
-                    (d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => onUpdateRoomConfig({ difficulty: d })}
-                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                          room.difficulty === d
-                            ? 'bg-[#F59E0B] text-[#1C0D06]'
-                            : 'bg-[#23140D] text-[#D6C7B2]'
-                        }`}
-                      >
-                        {d}
-                      </button>
-                    )
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-5 pt-3 border-t border-[#F59E0B]/25 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-[#3B2114] hover:bg-[#4E2C1B] text-xs font-semibold text-[#D6C7B2] transition-colors whitespace-nowrap"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onStartOnlineMatch}
-            className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#1C0D06] text-sm font-bold shadow-xl transition-colors whitespace-nowrap"
-          >
-            {s.startOnlineMatchBtn} ({realHumanCount} Human + {aiBotCount} AI) →
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const InGameRenameModal: React.FC<{
   lang: Language;
@@ -547,7 +158,6 @@ export const SetupModal: React.FC<{
   settings: AppSettings;
   players: PlayerConfig[];
   onClose: () => void;
-  onOpenOnlineLobby: () => void;
   onStartConfiguredMatch: (config: {
     mode: GameMode;
     difficulty: BotDifficulty;
@@ -560,7 +170,6 @@ export const SetupModal: React.FC<{
   settings,
   players,
   onClose,
-  onOpenOnlineLobby,
   onStartConfiguredMatch,
 }) => {
   const s = STRINGS[lang];
@@ -612,30 +221,6 @@ export const SetupModal: React.FC<{
         </div>
 
         <div className="mt-5 space-y-5">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#FCD34D] mb-2">
-              {s.modeLabel}
-            </label>
-            <div className="grid grid-cols-2 gap-2.5 p-1 bg-[#160C07] rounded-xl border border-[#F59E0B]/20">
-              <button
-                type="button"
-                className="py-2.5 px-3 rounded-lg text-sm font-semibold bg-[#D97706] text-white shadow transition-colors whitespace-nowrap shrink-0"
-              >
-                {s.playVsBots}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenOnlineLobby();
-                }}
-                className="py-2.5 px-3 rounded-lg text-sm font-semibold text-[#FDE68A] hover:bg-[#2E190E] transition-colors whitespace-nowrap shrink-0"
-              >
-                {s.onlineMultiplayer}
-              </button>
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#FCD34D] mb-2">
@@ -787,15 +372,6 @@ export const HowToPlayModal: React.FC<{
     },
     {
       num: '02',
-      titleEn: 'Online Multiplayer with 6-Digit Code & AI Bot Fill',
-      titleBn: '৬ সংখ্যার কোড দিয়ে অনলাইন মাল্টিপ্লেয়ার ও এআই বট',
-      descEn:
-        'In Online Multiplayer, the 1st player gets a 6-digit room code. Friends enter the same code to join. If 2 humans play, 2 AI bots fill the table; if 3 humans play, 1 AI bot joins!',
-      descBn:
-        'অনলাইন মাল্টিপ্লেয়ারে ১ম খেলোয়াড় ৬ সংখ্যার কোড পান। ২ জন মানুষ খেললে ২ জন এআই বট এবং ৩ জন মানুষ খেললে ১ জন এআই বট স্বয়ংক্রিয়ভাবে যোগ দেয়!',
-    },
-    {
-      num: '03',
       titleEn: 'Babu Announces & Police Investigates',
       titleBn: 'বাবুর ঘোষণা ও পুলিশের তদন্ত',
       descEn:
@@ -804,7 +380,7 @@ export const HowToPlayModal: React.FC<{
         'বাবু নিজের পরিচয় প্রকাশ করেন (+১০০০ পয়েন্ট) এবং পুলিশকে চোর ধরার আদেশ দেন। পুলিশ বাকি দুই সন্দেহভাজনের (ডাকাত ও চোর) মধ্যে চোরকে বেছে নেন।',
     },
     {
-      num: '04',
+      num: '03',
       titleEn: 'Points & Chor-Police Point Swap',
       titleBn: 'পয়েন্ট হিসাব ও চোর-পুলিশ পয়েন্ট অদলবদল',
       descEn:
@@ -964,7 +540,7 @@ export const StatsHistoryModal: React.FC<{
               >
                 <div>
                   <div className="text-sm font-bold text-[#FEF3C7]">
-                    Winner: {lang === 'bn' ? item.winnerNameBn : item.winnerName} ·{' '}
+                    {item.isDraw ? s.drawTitle : 'Winner'}: {lang === 'bn' ? item.winnerNameBn : item.winnerName} ·{' '}
                     <span className="font-mono-num text-[#F59E0B]">{item.winnerScore} pts</span>
                   </div>
                   <div className="text-xs text-[#A89984] mt-0.5">
@@ -976,7 +552,11 @@ export const StatsHistoryModal: React.FC<{
                     You: {item.humanPlayerScore} pts
                   </div>
                   <div className="text-xs text-[#D6C7B2]">
-                    {item.humanWon ? 'Victory Crown' : 'Runner-up'}
+                    {item.humanWon
+                      ? 'Victory Crown'
+                      : item.isDraw && item.humanPlayerScore === item.winnerScore
+                        ? s.drawTitle
+                        : 'Runner-up'}
                   </div>
                 </div>
               </div>
@@ -1061,21 +641,6 @@ export const SettingsModal: React.FC<{
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
-            <span className="text-sm font-semibold">{s.musicToggle}</span>
-            <button
-              type="button"
-              onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                settings.musicEnabled
-                  ? 'bg-[#10B981] text-[#052E16]'
-                  : 'bg-[#3B2114] text-[#D6C7B2]'
-              }`}
-            >
-              {settings.musicEnabled ? 'PLAYING' : 'OFF'}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
             <span className="text-sm font-semibold">{s.vibrationToggle}</span>
             <button
               type="button"
@@ -1153,7 +718,7 @@ export const PauseModal: React.FC<{
         <h2 className="text-2xl font-bold font-display text-[#FDE68A]">{s.pauseTitle}</h2>
         <p className="text-xs text-[#D6C7B2] mt-1">
           {formatMode(matchState.mode, lang)}
-          {matchState.roomCode ? ` · Code: ${matchState.roomCode}` : ''} ·{' '}
+          {' · '}
           {formatDifficulty(matchState.difficulty, lang)}
         </p>
 
@@ -1210,7 +775,9 @@ export const VictoryPodiumModal: React.FC<{
 }> = ({ lang, matchState, myPlayerId, bestScoreEver, onPlayAgain, onTitleScreen }) => {
   const s = STRINGS[lang];
   const leaderboard = getLeaderboard(matchState);
-  const champion = leaderboard[0];
+  const champions = leaderboard.filter((entry) => entry.rank === 1);
+  const isDraw = champions.length > 1;
+  const podiumTitle = isDraw ? s.drawTitle : s.winnerPodiumTitle;
   const myScore = matchState.totalScores[myPlayerId] ?? 0;
 
   return (
@@ -1219,18 +786,21 @@ export const VictoryPodiumModal: React.FC<{
       style={{ backgroundColor: 'rgba(14, 8, 5, 0.88)' }}
       role="dialog"
       aria-modal="true"
-      aria-label={s.winnerPodiumTitle}
+      aria-label={podiumTitle}
     >
       <div className="w-full max-w-xl rounded-2xl bg-[#23140D] border-2 border-[#F59E0B] shadow-2xl p-6 text-[#FAF3E8] max-h-[92vh] overflow-y-auto">
         <div className="text-center">
           <div className="text-xs font-bold uppercase tracking-widest text-[#F59E0B]">
-            {s.winnerPodiumTitle}
+            {podiumTitle}
           </div>
           <h2 className="text-3xl font-bold font-display text-[#FEF3C7] mt-1">
-            👑 {lang === 'bn' ? champion.player.nameBn : champion.player.name}
+            {isDraw ? '🤝' : '👑'}{' '}
+            {champions
+              .map(({ player }) => (lang === 'bn' ? player.nameBn : player.name))
+              .join(' & ')}
           </h2>
           <p className="text-sm text-[#34D399] font-mono-num font-bold mt-1">
-            Champion Score: {champion.totalScore} PTS
+            {isDraw ? 'Shared Score' : 'Champion Score'}: {champions[0].totalScore} PTS
           </p>
         </div>
 

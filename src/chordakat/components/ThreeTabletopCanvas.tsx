@@ -750,6 +750,10 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       if (isDisposed) return;
 
       const rawDt = clock.getDelta();
+      if (document.body.dataset.activeGame !== 'chor-dakat') {
+        frameId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(rawDt, 0.05);
       const elapsed = clock.getElapsedTime();
 
@@ -892,6 +896,8 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointerup', handlePointerUp);
+      // Browsers limit open WebGL contexts, so release this one now.
+      renderer.forceContextLoss();
       renderer.dispose();
     };
   }, []);
