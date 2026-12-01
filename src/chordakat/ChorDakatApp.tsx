@@ -450,7 +450,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
               <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#23140D]/90 border border-[#F59E0B]/30">
                 <img
-                  src="/assets/aistudio/Neon_GameKhelbo_Gaming_Mascot_Logo_b7e32b16.png"
+                  src="/assets/aistudio/logo.webp"
                   alt="GAME KHELBO"
                   className="w-6 h-6 object-contain"
                 />

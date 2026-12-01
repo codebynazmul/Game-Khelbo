@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/assets/aistudio/Neon_GameKhelbo_Gaming_Mascot_Logo_b7e32b16.png" alt="GAME KHELBO logo" width="160" />
+<img src="public/assets/aistudio/logo.webp" alt="GAME KHELBO logo" width="160" />
 
 # GAME KHELBO
 
@@ -10,7 +10,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 
 </div>
 
-![Desk Racer: an elevated race track looping around a desk at night](public/assets/aistudio/image_feedc408.png)
+![Desk Racer: an elevated race track looping around a desk at night](public/assets/aistudio/desk-racer.webp)
 
 ## Games
 
