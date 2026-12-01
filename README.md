@@ -203,7 +203,7 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 | Setting | Value |
 | --- | --- |
-| Install command | `npm install --legacy-peer-deps` |
+| Install command | `npm ci --legacy-peer-deps` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 
