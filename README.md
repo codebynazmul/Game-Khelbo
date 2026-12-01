@@ -224,7 +224,6 @@ Everything in `public/` is included in the deployed site. Don't put private file
 - **Chor Dakat has no background music.** The ambience setting is saved, but no music is implemented.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
 - **The initial download is large.** All three games share one JavaScript bundle of about 5.8 MB (2.1 MB gzipped).
-- **Site metadata is out of date.** The page title and descriptions in `index.html` and `metadata.json` still describe an earlier maintenance page.
 
 ## License
 
