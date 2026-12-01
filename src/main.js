@@ -2758,7 +2758,10 @@ async function initApp() {
   window.addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
-    if (e.repeat) return;
+    if (e.repeat || e.defaultPrevented) return;
+    // Let a focused button or link handle its own Enter/Space.
+    const isActivationKey = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space';
+    if (isActivationKey && e.target?.closest?.('button, a, [role="button"]')) return;
     if (e.code === 'Space' || e.code === 'Escape') {
       e.preventDefault();
       togglePlayPause();
@@ -2768,7 +2771,10 @@ async function initApp() {
       e.preventDefault();
       if (isGamePaused) {
         setGamePaused(false);
-      } else {
+      } else if (
+        (!physics.state.raceClockActive && !f1CountdownState.active) ||
+        !elWelcomeOverlay?.classList.contains('hidden')
+      ) {
         dismissWelcomeAndStartRace();
       }
     } else if (
