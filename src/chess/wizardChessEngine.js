@@ -1609,7 +1609,6 @@ export function initWizardChess() {
     activeMixers.length = 0;
   }
 
-  let moveHistory = [];
   let activeDuelSavedCam = null;
   const activeMoveTweens = [];
   let activeMoveSound = null;
@@ -1635,66 +1634,6 @@ export function initWizardChess() {
     }
   }
 
-  function captureBoardSnapshot() {
-    return {
-      currentTurn,
-      gameOver,
-      capturedByWhite,
-      capturedByBlack,
-      cells: boardState.map((row) =>
-        row.map((p) => (p ? { type: p.type, color: p.color, hasMoved: Boolean(p.hasMoved) } : null))
-      )
-    };
-  }
-
-  function restoreBoardSnapshot(snap) {
-    if (!snap) return false;
-    if (aiTimer) {
-      clearTimeout(aiTimer);
-      aiTimer = null;
-    }
-    activeMoveTweens.length = 0;
-    activeMoveSound?.stop(false);
-    clearCheckmateSequence();
-    for (const d of shatterDebris) {
-      if (d.mesh) scene.remove(d.mesh);
-    }
-    shatterDebris.length = 0;
-    impactFlashLight.intensity = 0;
-    if (activeDuelSavedCam) {
-      camera.position.copy(activeDuelSavedCam.pos);
-      orbitControls.target.copy(activeDuelSavedCam.target);
-      activeDuelSavedCam = null;
-    }
-    orbitControls.enabled = true;
-    orbitControls.update();
-
-    clearAllPieces();
-    clearSquareHighlights();
-    selectedSquare = null;
-    validMoves = [];
-    isAnimatingMove = false;
-    currentTurn = snap.currentTurn;
-    gameOver = snap.gameOver;
-    capturedByWhite = snap.capturedByWhite;
-    capturedByBlack = snap.capturedByBlack;
-
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const cell = snap.cells[r][c];
-        if (cell) {
-          const inst = instantiatePiece(cell.type, cell.color, r, c);
-          inst.hasMoved = Boolean(cell.hasMoved);
-          boardState[r][c] = inst;
-        }
-      }
-    }
-
-    renderer.shadowMap.needsUpdate = true;
-    updateTurnUI();
-    return true;
-  }
-
   function resetChessBoard(orientCamera = true) {
     if (aiTimer) {
       clearTimeout(aiTimer);
@@ -1718,7 +1657,6 @@ export function initWizardChess() {
     gameOver = false;
     capturedByWhite = 0;
     capturedByBlack = 0;
-    moveHistory = [];
 
     const backRow = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
     for (let c = 0; c < 8; c++) {
@@ -1852,20 +1790,6 @@ export function initWizardChess() {
         return false;
       }
     }
-
-    moveHistory.push({
-      snapshot: captureBoardSnapshot(),
-      move: {
-        color: piece.color,
-        pieceType: piece.type,
-        fromR,
-        fromC,
-        toR,
-        toC,
-        capture: Boolean(targetOnDest),
-        promotion: options.promotion || 'queen'
-      }
-    });
 
     const captured = targetOnDest;
     const isCapture = Boolean(captured);
@@ -2467,13 +2391,6 @@ export function initWizardChess() {
     }
   }
 
-  function stepScriptBackward() {
-    if (moveHistory.length === 0) return false;
-    const lastEntry = moveHistory.pop();
-    restoreBoardSnapshot(lastEntry.snapshot);
-    return true;
-  }
-
   // =========================================================================
   // Feature 1: Toggle On-Screen UI Off/On for Clean Cinematic View
   // =========================================================================
@@ -2509,52 +2426,10 @@ export function initWizardChess() {
     'ArrowLeft',
     'ArrowRight'
   ]);
-  let cameraKeySpeedPct = 35;
-  let cameraRotSpeedPct = 35;
+  const cameraKeySpeedPct = 35;
+  const cameraRotSpeedPct = 35;
   const keyMoveVelocity = new THREE.Vector3(0, 0, 0);
   const keyRotVelocity = { yaw: 0, pitch: 0 };
-
-  function setCameraKeySpeedPercent(pct) {
-    const clamped = Math.max(1, Math.min(200, Math.round(Number(pct) || 10)));
-    cameraKeySpeedPct = clamped;
-    const sliderEl = document.getElementById('input-cam-speed');
-    const valEl = document.getElementById('cam-speed-val');
-    if (sliderEl && Number(sliderEl.value) !== clamped) {
-      sliderEl.value = String(clamped);
-    }
-    if (valEl) {
-      valEl.textContent = `${clamped}%`;
-    }
-    return cameraKeySpeedPct;
-  }
-
-  function setCameraRotSpeedPercent(pct) {
-    const clamped = Math.max(1, Math.min(200, Math.round(Number(pct) || 10)));
-    cameraRotSpeedPct = clamped;
-    const sliderEl = document.getElementById('input-rot-speed');
-    const valEl = document.getElementById('rot-speed-val');
-    if (sliderEl && Number(sliderEl.value) !== clamped) {
-      sliderEl.value = String(clamped);
-    }
-    if (valEl) {
-      valEl.textContent = `${clamped}%`;
-    }
-    return cameraRotSpeedPct;
-  }
-
-  const camSpeedSliderEl = document.getElementById('input-cam-speed');
-  if (camSpeedSliderEl) {
-    camSpeedSliderEl.addEventListener('input', (e) => {
-      setCameraKeySpeedPercent(e.target.value);
-    });
-  }
-
-  const rotSpeedSliderEl = document.getElementById('input-rot-speed');
-  if (rotSpeedSliderEl) {
-    rotSpeedSliderEl.addEventListener('input', (e) => {
-      setCameraRotSpeedPercent(e.target.value);
-    });
-  }
 
   function isTypingInInput(el) {
     if (!el) return false;
@@ -3032,9 +2907,6 @@ export function initWizardChess() {
     resetChessBoard(true);
   });
 
-  document.getElementById('btn-checkmate-stepback')?.addEventListener('click', () => {
-    stepScriptBackward();
-  });
   document.getElementById('btn-checkmate-replay')?.addEventListener('click', () => {
     const defCol = checkmateState.defeatedColor || currentTurn;
     const winCol = checkmateState.winnerColor || (defCol === 'w' ? 'b' : 'w');
@@ -3295,7 +3167,6 @@ export function initWizardChess() {
     triggerAIMoveNow,
     resetChessBoard,
     toggleUI,
-    stepScriptBackward,
     triggerCheckmateSequence,
     toggleSound: (force) => soundEngine.toggleSound(force)
   };

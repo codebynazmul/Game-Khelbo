@@ -1,16 +1,13 @@
 class AudioHapticsController {
   private ctx: AudioContext | null = null;
   private soundEnabled = true;
-  private musicEnabled = false;
   private vibrationEnabled = true;
 
   configure(opts: {
     soundEnabled: boolean;
-    musicEnabled: boolean;
     vibrationEnabled: boolean;
   }) {
     this.soundEnabled = opts.soundEnabled;
-    this.musicEnabled = opts.musicEnabled;
     this.vibrationEnabled = opts.vibrationEnabled;
   }
 

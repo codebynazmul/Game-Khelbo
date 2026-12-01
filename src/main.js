@@ -432,23 +432,6 @@ async function initApp() {
     }
   }
 
-  function updateGlbBadge() {
-    const badge = document.getElementById('glb-status-badge');
-    if (!badge) return;
-    const count =
-      (loadedGlbStatus.desk ? 1 : 0) +
-      (loadedGlbStatus.track ? 1 : 0) +
-      (loadedGlbStatus.kart ? 1 : 0) +
-      (loadedGlbStatus.room ? 1 : 0);
-    if (count === 4) {
-      badge.textContent = '4/4 GLB + HYBRID SHADERS ACTIVE';
-    } else if (count > 0) {
-      badge.textContent = `${count}/4 GLB + PROCEDURAL HYBRID`;
-    } else {
-      badge.textContent = 'HYBRID PROCEDURAL + GLB READY';
-    }
-  }
-
   let activeCameraMode = 1; // Default: 1:150 Low Chase Cam
   const settledGlbStatus = {
     desk: false,
@@ -710,7 +693,6 @@ async function initApp() {
       if (atmosphere.requestShadowMapUpdate) {
         atmosphere.requestShadowMapUpdate();
       }
-      updateGlbBadge();
       notifyWarmupProgress();
       if (isCircuitReady) {
         // If the user started early before this GLB settled, warm up the newly added GLB now
@@ -877,7 +859,6 @@ async function initApp() {
   const visorOverlay = document.getElementById('helmet-visor-overlay');
   const hudCornerVignette = document.getElementById('hud-corner-vignette');
   const hudBrandLogo = document.getElementById('hud-brand-logo');
-  const chkHideLogoEl = document.getElementById('chk-hide-logo');
   const hudBottomBar = document.querySelector('.hud-bottom-bar');
   const hudMinimapWidget = document.querySelector('.hud-minimap-widget');
   const hudSpeedoGauge = document.querySelector('.hud-speedo-gauge');
@@ -921,8 +902,7 @@ async function initApp() {
       diorama.setMonitorHighScoresVisible(mode === 8);
     }
     if (hudBrandLogo) {
-      const userHidLogo = (chkHideLogoEl && chkHideLogoEl.checked) ||
-          urlParams.get('hidelogo') === '1';
+      const userHidLogo = urlParams.get('hidelogo') === '1';
       hudBrandLogo.classList.toggle('hidden', userHidLogo || mode === 8);
     }
     if (hudCameraSwitcher) {
@@ -1411,38 +1391,9 @@ async function initApp() {
   }
 
   // -------------------------------------------------------------------------
-  // 6. HUD TELEMETRY BINDINGS, TWEAKER CONTROLS & 2D SPLINE RADAR
+  // 6. HUD TELEMETRY BINDINGS & 2D SPLINE RADAR
   // -------------------------------------------------------------------------
 
-  // Autopilot & Audio buttons
-  const btnAutopilot = document.getElementById('btn-toggle-autopilot');
-  const txtAutopilot = document.getElementById('autopilot-btn-text');
-  const elDriveMode = document.getElementById('hud-drive-mode');
-
-  function syncAutopilotUI(isAuto) {
-    if (btnAutopilot) btnAutopilot.classList.toggle('autopilot-active', isAuto);
-    if (txtAutopilot) {
-      txtAutopilot.textContent = isAuto ? 'AI Coaster Cruise: ON' : 'Manual WASD Racing';
-    }
-    if (elDriveMode) {
-      elDriveMode.textContent = isAuto
-        ? 'COASTER AUTOPILOT'
-        : 'MANUAL DRIVE — PRESS W / UP TO ACCELERATE';
-      elDriveMode.classList.toggle('manual', !isAuto);
-    }
-  }
-
-  physics.onModeChange(syncAutopilotUI);
-  syncAutopilotUI(physics.state.autopilot);
-  if (btnAutopilot) {
-    btnAutopilot.addEventListener('click', () => {
-      physics.setAutopilot(!physics.state.autopilot);
-    });
-  }
-
-  const btnAudio = document.getElementById('btn-toggle-audio');
-  const txtAudio = document.getElementById('audio-btn-text');
-  const chkEngineAudio = document.getElementById('chk-engine-audio');
   const btnMuteSound = document.getElementById('btn-mute-sound');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
@@ -1457,10 +1408,6 @@ async function initApp() {
 
   function updateAudioButtonUI(on) {
     const enabled = Boolean(on);
-    if (btnAudio) btnAudio.classList.toggle('autopilot-active', enabled);
-    if (txtAudio)
-      txtAudio.textContent = enabled ? 'Engine Audio: ON' : 'Engine Audio: OFF';
-    if (chkEngineAudio) chkEngineAudio.checked = enabled;
     if (btnMuteSound) {
       btnMuteSound.classList.toggle('is-muted', !enabled);
       btnMuteSound.setAttribute('aria-pressed', enabled ? 'false' : 'true');
@@ -1469,12 +1416,6 @@ async function initApp() {
     if (iconSoundOn) iconSoundOn.classList.toggle('hidden', !enabled);
     if (iconSoundOff) iconSoundOff.classList.toggle('hidden', enabled);
   }
-  if (btnAudio) {
-    btnAudio.addEventListener('click', () => {
-      const on = audioSynth.toggle();
-      updateAudioButtonUI(on);
-    });
-  }
   if (btnMuteSound) {
     btnMuteSound.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1482,231 +1423,8 @@ async function initApp() {
       btnMuteSound.blur();
     });
   }
-  if (chkEngineAudio) {
-    chkEngineAudio.addEventListener('change', (e) => {
-      const on = audioSynth.setEnabled(e.target.checked);
-      updateAudioButtonUI(on);
-    });
-  }
-
-  // Sector Teleport Buttons (①-⑥)
-  document.querySelectorAll('.tp-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const sec = Number(btn.dataset.sector);
-      physics.teleportToSector(sec);
-    });
-  });
-
-  // Collapsible Top-Right Settings Popover (Toggled with Escape key)
-  const btnSettingsCog = document.getElementById('btn-settings-cog');
-  const settingsPopover = document.getElementById('settings-popover');
-  if (settingsPopover) {
-    if (btnSettingsCog) {
-      btnSettingsCog.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = settingsPopover.classList.toggle('hidden');
-        btnSettingsCog.classList.toggle('active', !isHidden);
-      });
-    }
-
-    window.addEventListener('pointerdown', (e) => {
-      if (
-        !settingsPopover.classList.contains('hidden') &&
-        !settingsPopover.contains(e.target) &&
-        (!btnSettingsCog || !btnSettingsCog.contains(e.target))
-      ) {
-        settingsPopover.classList.add('hidden');
-        if (btnSettingsCog) btnSettingsCog.classList.remove('active');
-      }
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Escape') {
-        e.preventDefault();
-        const isHidden = settingsPopover.classList.toggle('hidden');
-        if (btnSettingsCog) btnSettingsCog.classList.toggle('active', !isHidden);
-      }
-    });
-  }
-
-  // Tweaker Sliders
-  const sliderSun = document.getElementById('slider-sunbeams');
-  const valSun = document.getElementById('val-sunbeams');
-  if (sliderSun) {
-    sliderSun.addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      settings.sunIntensity = v;
-      settings.sunbeamIntensity = v;
-      scene.environmentIntensity = 0.08 + 0.55 * v;
-      settings.toneMappingExposure = 0.68 + 0.08 * settings.lampIntensity + 0.14 * v;
-      renderer.toneMappingExposure = settings.toneMappingExposure;
-      if (valSun) valSun.textContent = `${v.toFixed(2)}x`;
-      if (diorama.updateLightingMaterials) {
-        diorama.updateLightingMaterials(v, settings.lampIntensity);
-      }
-      if (roomEnv.updateRoomLighting) {
-        roomEnv.updateRoomLighting(v, settings.lampIntensity);
-      }
-    });
-  }
-
-  const sliderLamp = document.getElementById('slider-lamplight');
-  const valLamp = document.getElementById('val-lamplight');
-  if (sliderLamp) {
-    sliderLamp.addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      settings.lampIntensity = v;
-      settings.toneMappingExposure = 0.68 + 0.08 * v + 0.14 * settings.sunIntensity;
-      renderer.toneMappingExposure = settings.toneMappingExposure;
-      if (valLamp) valLamp.textContent = `${v.toFixed(2)}x`;
-      if (diorama.updateLightingMaterials) {
-        diorama.updateLightingMaterials(settings.sunIntensity, v);
-      }
-      if (roomEnv.updateRoomLighting) {
-        roomEnv.updateRoomLighting(settings.sunIntensity, v);
-      }
-    });
-  }
-
-  const sliderTrackGlow = document.getElementById('slider-trackglow');
-  const valTrackGlow = document.getElementById('val-trackglow');
-  if (sliderTrackGlow) {
-    sliderTrackGlow.addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      settings.trackGlowIntensity = v;
-      if (valTrackGlow) valTrackGlow.textContent = `${v.toFixed(2)}x`;
-      if (coaster.updateUnderTrackLed) {
-        coaster.updateUnderTrackLed(clock.getElapsedTime(), v);
-      }
-    });
-  }
-
-  const sliderMic = document.getElementById('slider-micglow');
-  const valMic = document.getElementById('val-micglow');
-  if (sliderMic) {
-    sliderMic.addEventListener('input', (e) => {
-      settings.micGlowIntensity = parseFloat(e.target.value);
-      if (valMic) valMic.textContent = `${settings.micGlowIntensity.toFixed(2)}x`;
-      if (diorama.glbMicLedMaterials) {
-        for (const m of diorama.glbMicLedMaterials) {
-          m.emissiveIntensity = 1.15 * settings.micGlowIntensity;
-        }
-      } else if (diorama.micBlueLedRing) {
-        diorama.micBlueLedRing.material.emissiveIntensity = 1.15 * settings.micGlowIntensity;
-      }
-    });
-  }
-
-  const sliderBloom = document.getElementById('slider-bloom');
-  const valBloom = document.getElementById('val-bloom');
-  if (sliderBloom) {
-    sliderBloom.addEventListener('input', (e) => {
-      settings.bloomStrength = parseFloat(e.target.value);
-      bloomPass.strength = settings.bloomStrength;
-      if (valBloom) valBloom.textContent = settings.bloomStrength.toFixed(2);
-    });
-  }
-
-  const sliderFireLight = document.getElementById('slider-firelight');
-  const valFireLight = document.getElementById('val-firelight');
-  if (sliderFireLight) {
-    sliderFireLight.addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      if (microKart && typeof microKart.setFireLightMultiplier === 'function') {
-        microKart.setFireLightMultiplier(v, true);
-      }
-      if (valFireLight) valFireLight.textContent = `${v.toFixed(2)}x`;
-    });
-  }
-
-  const sliderDof = document.getElementById('slider-dof');
-  const valDof = document.getElementById('val-dof');
-  if (sliderDof) {
-    sliderDof.addEventListener('input', (e) => {
-      settings.dofStrength = parseFloat(e.target.value);
-      if (valDof) valDof.textContent = `${settings.dofStrength.toFixed(2)}x`;
-      bokehPass.enabled = settings.dofStrength > 0.01;
-    });
-  }
-
-  const sliderSpeed = document.getElementById('slider-topspeed');
-  const valSpeed = document.getElementById('val-topspeed');
-  if (sliderSpeed) {
-    sliderSpeed.addEventListener('input', (e) => {
-      physics.state.topSpeedMultiplier = parseFloat(e.target.value);
-      if (valSpeed) valSpeed.textContent = `${physics.state.topSpeedMultiplier.toFixed(2)}x`;
-    });
-  }
-
-  const chkDebug = document.getElementById('chk-spline-debug');
-  if (chkDebug) {
-    chkDebug.addEventListener('change', (e) => {
-      coaster.debugGroup.visible = e.target.checked;
-    });
-  }
-
-  const chkDust = document.getElementById('chk-dust-motes');
-  if (chkDust) {
-    chkDust.addEventListener('change', (e) => {
-      settings.showDustMotes = e.target.checked;
-    });
-  }
-
-  const chkDroneKartScale = document.getElementById('chk-drone-kart-scale');
-  const chkPanoKart100 = document.getElementById('chk-pano-kart-100');
-  if (chkDroneKartScale) {
-    chkDroneKartScale.addEventListener('change', (e) => {
-      settings.droneKartScale = e.target.checked;
-      if (settings.droneKartScale) {
-        settings.panoKart100 = false;
-        if (chkPanoKart100) chkPanoKart100.checked = false;
-      }
-      syncKartScaleForCamera(activeCameraMode);
-    });
-  }
-  if (chkPanoKart100) {
-    chkPanoKart100.addEventListener('change', (e) => {
-      settings.panoKart100 = e.target.checked;
-      if (settings.panoKart100) {
-        settings.droneKartScale = false;
-        if (chkDroneKartScale) chkDroneKartScale.checked = false;
-      }
-      syncKartScaleForCamera(activeCameraMode);
-    });
-  }
-
-  const chkHideLogo = document.getElementById('chk-hide-logo');
   const elBrandLogo = document.getElementById('hud-brand-logo');
-  if (chkHideLogo && elBrandLogo) {
-    if (urlParams.get('hidelogo') === '1') {
-      chkHideLogo.checked = true;
-      elBrandLogo.classList.add('hidden');
-    }
-    chkHideLogo.addEventListener('change', (e) => {
-      elBrandLogo.classList.toggle('hidden', e.target.checked);
-    });
-  }
-
-  const chkDofNearest = document.getElementById('chk-dof-nearest');
   settings.dofFocusNearest = urlParams.get('doffocus') === 'nearest';
-  if (chkDofNearest) {
-    chkDofNearest.checked = settings.dofFocusNearest;
-    chkDofNearest.addEventListener('change', (e) => {
-      settings.dofFocusNearest = e.target.checked;
-    });
-  }
-
-  const btnReloadGlb = document.getElementById('btn-reload-glb');
-  if (btnReloadGlb) {
-    btnReloadGlb.addEventListener('click', () => {
-      loadedGlbStatus.desk = false;
-      loadedGlbStatus.track = false;
-      loadedGlbStatus.kart = false;
-      loadedGlbStatus.room = false;
-      checkAndLoadGlbModels();
-    });
-  }
-
   // Initialize Sleek Angled 18-Segment Speedometer Bar (6 left-riser ticks + 12 upper-bar ticks)
   const ticksGroup = document.getElementById('speedo-ticks-group');
   const speedoCasing = document.getElementById('speedo-bar-casing');
@@ -2051,7 +1769,6 @@ async function initApp() {
   const elFinishOverlay = document.getElementById('hud-finish-overlay');
   const elFinishTime = document.getElementById('hud-finish-time');
   const elFinishSub = document.getElementById('hud-finish-sub');
-  const elVisorInline = document.getElementById('visor-telem-inline');
 
   function formatLapTimerMMSSCC(seconds) {
     const totalCentis = Math.max(0, Math.floor((seconds || 0) * 100));
@@ -2154,7 +1871,6 @@ async function initApp() {
   }
 
   physics.onModeChange((isAuto) => {
-    syncAutopilotUI(isAuto);
     if (isAuto) {
       hideFinishOverlay();
       hideLapSplit();
@@ -2187,8 +1903,6 @@ async function initApp() {
     hideFinishOverlay();
     hideLapSplit();
     physics.setAutopilot(false);
-    const btnAutoText = document.getElementById('autopilot-btn-text');
-    if (btnAutoText) btnAutoText.textContent = 'Manual WASD Racing';
     physics.resetToStart();
     if (typeof syncAiKartsTransformAndVisibility === 'function') {
       syncAiKartsTransformAndVisibility();
@@ -2786,7 +2500,6 @@ async function initApp() {
   let lastActiveSegs = -1;
   let lastLapCurr = -1;
   let lastLapTimerStr = '';
-  let lastVisorStr = '';
   let lastGearStr = '';
   let lastGforceStr = '';
 
@@ -2883,14 +2596,6 @@ async function initApp() {
       }
     }
 
-    if (elVisorInline && activeCameraMode === 2) {
-      const visorStr = `${scaleKmh} KM/H | BANK ${st.bankDeg.toFixed(1)}° | ${st.downforceG.toFixed(2)}G`;
-      if (visorStr !== lastVisorStr) {
-        lastVisorStr = visorStr;
-        elVisorInline.textContent = visorStr;
-      }
-    }
-
     drawMinimapRadar(st);
   }
 
@@ -2967,8 +2672,6 @@ async function initApp() {
     const requestedDof = parseFloat(urlParams.get('dof'));
     if (!Number.isNaN(requestedDof)) {
       settings.dofStrength = requestedDof;
-      if (sliderDof) sliderDof.value = String(requestedDof);
-      if (valDof) valDof.textContent = `${requestedDof.toFixed(2)}x`;
     }
   }
   if (urlParams.has('campose')) {

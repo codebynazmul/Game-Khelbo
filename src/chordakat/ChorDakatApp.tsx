@@ -85,7 +85,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   useEffect(() => {
     audioHaptics.configure({
       soundEnabled: settings.soundEnabled,
-      musicEnabled: settings.musicEnabled,
       vibrationEnabled: settings.vibrationEnabled,
     });
     saveSettings(settings);

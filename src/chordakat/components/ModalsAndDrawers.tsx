@@ -641,21 +641,6 @@ export const SettingsModal: React.FC<{
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
-            <span className="text-sm font-semibold">{s.musicToggle}</span>
-            <button
-              type="button"
-              onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                settings.musicEnabled
-                  ? 'bg-[#10B981] text-[#052E16]'
-                  : 'bg-[#3B2114] text-[#D6C7B2]'
-              }`}
-            >
-              {settings.musicEnabled ? 'PLAYING' : 'OFF'}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#160C07] border border-[#F59E0B]/20">
             <span className="text-sm font-semibold">{s.vibrationToggle}</span>
             <button
               type="button"

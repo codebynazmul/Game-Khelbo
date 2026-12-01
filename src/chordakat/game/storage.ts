@@ -4,7 +4,6 @@ import { Language } from './i18n';
 export interface AppSettings {
   language: Language;
   soundEnabled: boolean;
-  musicEnabled: boolean;
   vibrationEnabled: boolean;
   botDifficulty: BotDifficulty;
   defaultRounds: 3 | 5 | 10;
@@ -41,7 +40,6 @@ const HISTORY_KEY = 'gamekhelbo_cdpb_history_v1';
 const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
   soundEnabled: true,
-  musicEnabled: false,
   vibrationEnabled: true,
   botDifficulty: BotDifficulty.MEDIUM,
   defaultRounds: 5,

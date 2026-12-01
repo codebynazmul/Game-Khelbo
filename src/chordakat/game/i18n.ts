@@ -73,7 +73,6 @@ export interface I18nStrings {
   noHistoryYet: string;
   languageLabel: string;
   soundToggle: string;
-  musicToggle: string;
   vibrationToggle: string;
   pauseTitle: string;
   resumeGame: string;
@@ -121,7 +120,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     noHistoryYet: 'No completed matches yet. Finish a match to record statistics!',
     languageLabel: 'Language (ভাষা)',
     soundToggle: 'Sound Effects (SFX)',
-    musicToggle: 'Village Mela Ambience',
     vibrationToggle: 'Haptic Vibration',
     pauseTitle: 'Match Paused',
     resumeGame: '▶ Resume Match',
@@ -167,7 +165,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     noHistoryYet: 'এখনও কোনো ম্যাচ শেষ হয়নি। পরিসংখ্যান দেখতে একটি ম্যাচ সম্পন্ন করুন!',
     languageLabel: 'ভাষা (Language)',
     soundToggle: 'সাউন্ড ইফেক্টস',
-    musicToggle: 'মেলার আবহ সংগীত',
     vibrationToggle: 'ভাইব্রেশন',
     pauseTitle: 'খেলা বিরতি',
     resumeGame: '▶ খেলায় ফিরুন',

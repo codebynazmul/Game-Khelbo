@@ -214,7 +214,6 @@ Everything in `public/` is included in the deployed site. Don't put private file
 ## Known limitations
 
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
-- **Chor Dakat has no background music.** The ambience setting is saved, but no music is implemented.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
 - **The initial download is large.** All three games share one JavaScript bundle of about 1.5 MB (0.4 MB gzipped).
 
