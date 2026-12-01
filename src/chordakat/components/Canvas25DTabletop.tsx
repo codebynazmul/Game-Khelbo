@@ -385,6 +385,10 @@ export const Canvas25DTabletop: React.FC<Canvas25DTabletopProps> = ({
     const renderFrame = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      if (document.body.dataset.activeGame !== 'chor-dakat') {
+        animId = requestAnimationFrame(renderFrame);
+        return;
+      }
       const elapsed = now / 1000;
 
       const {

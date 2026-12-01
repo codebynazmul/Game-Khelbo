@@ -3080,6 +3080,13 @@ async function initApp() {
   }
 
   function animate() {
+    // The first frame always runs because it sets up __deskRacerControl.
+    if (window.__deskRacerControl && document.body.dataset.activeGame !== 'desk-racer') {
+      clock.getDelta();
+      requestAnimationFrame(animate);
+      return;
+    }
+
     const rawDt = isScreenshotMode ? 1 / 60 : clock.getDelta();
     const dt = isGamePaused ? 0.0 : rawDt;
     const elapsedTime =

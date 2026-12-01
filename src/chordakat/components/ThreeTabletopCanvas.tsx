@@ -750,6 +750,10 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       if (isDisposed) return;
 
       const rawDt = clock.getDelta();
+      if (document.body.dataset.activeGame !== 'chor-dakat') {
+        frameId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(rawDt, 0.05);
       const elapsed = clock.getElapsedTime();
 
