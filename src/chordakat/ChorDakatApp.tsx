@@ -253,6 +253,16 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.body.dataset.activeGame !== 'chor-dakat') return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Let a focused button or link handle its own Enter/Space. The peek button
+      // only reacts to a pointer, so Space must still peek while it has focus.
+      if (
+        (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') &&
+        e.target instanceof Element &&
+        e.target.closest('button:not([data-hold-peek]), a')
+      ) {
+        return;
+      }
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -771,6 +781,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                       <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
+                          data-hold-peek
                           onPointerDown={() => handleSetHoldingPeek(true)}
                           onPointerUp={() => handleSetHoldingPeek(false)}
                           onPointerLeave={() => handleSetHoldingPeek(false)}
