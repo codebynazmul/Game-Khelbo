@@ -1101,8 +1101,7 @@ async function initApp() {
       lastNonDigitKeyTime = performance.now();
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.code === 'KeyM') {
-        const on = audioSynth.toggle();
-        updateAudioButtonUI(on);
+        toggleSound();
       } else if ((e.code === 'KeyC' || e.code === 'KeyV') && !e.repeat) {
         cycleCameraMode();
       }
@@ -1479,6 +1478,15 @@ async function initApp() {
   const btnMuteSound = document.getElementById('btn-mute-sound');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
+  // Sound also turns off when the player leaves, so track their own choice separately.
+  let userMuted = false;
+
+  function toggleSound() {
+    const on = audioSynth.toggle();
+    userMuted = !on;
+    updateAudioButtonUI(on);
+  }
+
   function updateAudioButtonUI(on) {
     const enabled = Boolean(on);
     if (btnAudio) btnAudio.classList.toggle('autopilot-active', enabled);
@@ -1502,8 +1510,7 @@ async function initApp() {
   if (btnMuteSound) {
     btnMuteSound.addEventListener('click', (e) => {
       e.stopPropagation();
-      const on = audioSynth.toggle();
-      updateAudioButtonUI(on);
+      toggleSound();
       btnMuteSound.blur();
     });
   }
@@ -2675,7 +2682,7 @@ async function initApp() {
 
   function dismissWelcomeAndStartRace() {
     setGamePaused(false);
-    if (audioSynth.setEnabled && !audioSynth.isEnabled?.()) {
+    if (!userMuted && audioSynth.setEnabled && !audioSynth.isEnabled?.()) {
       const on = audioSynth.setEnabled(true);
       updateAudioButtonUI(on);
     }
