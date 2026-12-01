@@ -857,13 +857,9 @@ async function initApp() {
   }, 15000);
 
   // -------------------------------------------------------------------------
-  // 4. INITIALIZE RAPIER3D WORLD & 60FPS BANKED COASTER VEHICLE CONTROLLER
+  // 4. INITIALIZE 60FPS BANKED COASTER VEHICLE CONTROLLER
   // -------------------------------------------------------------------------
-  const physics = await createKartPhysicsController(
-    splineData,
-    manifest,
-    coaster.roadGeo
-  );
+  const physics = createKartPhysicsController(splineData);
 
   // Sync initial starting-grid transforms for the 3 AI rival karts from physics state
   for (let i = 0; i < aiMicroKarts.length; i++) {
@@ -3114,7 +3110,7 @@ async function initApp() {
       // 0. Step Formula 1 5-Light Start Countdown if active
       stepF1StartCountdown(isScreenshotMode ? 0.0 : dt);
 
-      // 1. Step 60FPS Rapier3D + Banked Coaster Spline Physics
+      // 1. Step 60FPS Banked Coaster Spline Physics
       st = physics.stepPhysics(dt);
 
       // 2. Sync 1:87 Micro-Kart Transform, Wheels, Helmeted Driver & Drift Sparks
