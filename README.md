@@ -38,7 +38,7 @@ npm run dev
 
 Open <http://localhost:3000>. The dev server listens on `0.0.0.0`, so other devices on your network can also reach it.
 
-No API keys or environment variables are needed. The code doesn't currently use the values in `.env.example`.
+No API keys or environment variables are needed.
 
 ### Scripts
 
@@ -49,7 +49,7 @@ No API keys or environment variables are needed. The code doesn't currently use 
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
 | `npm test` | Runs the chess rules and Chor Dakat tests |
-| `npm run clean` | Deletes `dist/` and `server.js` (Unix-like shells) |
+| `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
 
@@ -179,7 +179,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 - `index.html` loads `src/main.js`, which shows and hides the portal and game containers. There is no router.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
-- Chor Dakat Police Babu mounts as a React app inside its container. `src/main.tsx` and `src/App.tsx` are unused starter files.
+- Chor Dakat Police Babu mounts as a React app inside its container.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
 - Run-time assets belong in `public/` and use root-relative URLs such as `/assets/data/track_spline.json`.
 
