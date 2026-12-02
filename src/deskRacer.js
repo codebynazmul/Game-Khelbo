@@ -664,15 +664,7 @@ export async function initDeskRacer() {
     }
   }
 
-  const REMOTE_GLB_BASE_URL = 'https://www.gstatic.com/aistudio/starter-apps/desk-racer/models';
-  const ASSETS_GLB_BASE_URL = '/assets/models';
-
   function tryLoadGlbAsset(fileName, key, onLoaded) {
-    const candidateUrls = [
-      `${REMOTE_GLB_BASE_URL}/${fileName}`,
-      `${ASSETS_GLB_BASE_URL}/${fileName}`,
-    ];
-
     const handleLoaded = (gltf) => {
       loadedGlbStatus[key] = true;
       settledGlbStatus[key] = true;
@@ -709,24 +701,16 @@ export async function initDeskRacer() {
       }
     };
 
-    const loadFromCandidateIndex = (idx) => {
-      if (idx >= candidateUrls.length) {
-        console.warn(`GLB load fallback for ${key}`);
-        settledGlbStatus[key] = true;
-        glbDownloadProgress[key] = 1.0;
-        notifyWarmupProgress();
-        checkCircuitReady();
-        return;
-      }
-      gltfLoader.load(
-        candidateUrls[idx],
-        handleLoaded,
-        handleProgress,
-        () => loadFromCandidateIndex(idx + 1)
-      );
+    // On failure the procedural scene stays in place.
+    const handleFailed = () => {
+      console.warn(`GLB load fallback for ${key}`);
+      settledGlbStatus[key] = true;
+      glbDownloadProgress[key] = 1.0;
+      notifyWarmupProgress();
+      checkCircuitReady();
     };
 
-    loadFromCandidateIndex(0);
+    gltfLoader.load(`/assets/models/${fileName}`, handleLoaded, handleProgress, handleFailed);
   }
 
   function checkAndLoadGlbModels() {

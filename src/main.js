@@ -54,114 +54,51 @@ async function bootGame(game, load, start) {
   }
 }
 
-function enterDeskRacerGame(preselectedMode) {
-  if (window.__wizardChessControl) {
-    window.__wizardChessControl.onExitToHome();
-  }
-  const portalHome = document.getElementById('portal-home-view');
-  const deskStage = document.getElementById('desk-racer-stage');
-  const chessStage = document.getElementById('wizard-chess-stage');
-  const chorDakatStage = document.getElementById('chor-dakat-stage');
-  if (portalHome) portalHome.classList.add('hidden');
-  if (chessStage) chessStage.classList.add('hidden');
-  if (chorDakatStage) chorDakatStage.classList.add('hidden');
-  if (deskStage) deskStage.classList.remove('hidden');
-  document.body.classList.add('in-game-mode');
-  document.body.classList.remove('cinematic-ui-hidden');
-  document.body.dataset.activeGame = 'desk-racer';
-
-  deskRacerMode = preselectedMode;
-  if (!bootedGames.has('desk-racer')) {
-    bootGame(
-      'desk-racer',
-      () => import('./deskRacer.js'),
-      async ({ initDeskRacer }) => {
-        await initDeskRacer();
-        if (window.__deskRacerControl && deskRacerMode) {
-          window.__deskRacerControl.onEnterGame(deskRacerMode);
-        }
+const GAMES = {
+  'desk-racer': {
+    link: ['play', '1'],
+    control: () => window.__deskRacerControl,
+    load: () => import('./deskRacer.js'),
+    start: async ({ initDeskRacer }) => {
+      await initDeskRacer();
+      if (window.__deskRacerControl && deskRacerMode) {
+        window.__deskRacerControl.onEnterGame(deskRacerMode);
       }
-    );
-  } else if (window.__deskRacerControl) {
-    window.__deskRacerControl.onEnterGame(preselectedMode);
-  }
-}
+    },
+  },
+  'wizard-chess': {
+    link: ['game', 'chess'],
+    control: () => window.__wizardChessControl,
+    load: () => import('./chess/wizardChessEngine.js'),
+    start: ({ initWizardChess }) => initWizardChess(),
+  },
+  'chor-dakat': {
+    link: ['game', 'chordakat'],
+    control: () => undefined,
+    load: () => import('./chordakat/ChorDakatApp.tsx'),
+    start: ({ mountChorDakatGame }) => {
+      const mountRoot = document.getElementById('chor-dakat-react-root');
+      if (mountRoot) mountChorDakatGame(mountRoot, () => navigateTo(''));
+    },
+  },
+};
 
-function enterWizardChessGame() {
-  if (window.__deskRacerControl) {
-    window.__deskRacerControl.onExitToHome();
+// Shows one game, or the home page when game is ''. Other games are paused.
+function showGame(game, mode = null) {
+  for (const [id, { control }] of Object.entries(GAMES)) {
+    if (id !== game) control()?.onExitToHome();
+    document.getElementById(`${id}-stage`)?.classList.toggle('hidden', id !== game);
   }
-  const portalHome = document.getElementById('portal-home-view');
-  const deskStage = document.getElementById('desk-racer-stage');
-  const chessStage = document.getElementById('wizard-chess-stage');
-  const chorDakatStage = document.getElementById('chor-dakat-stage');
-  if (portalHome) portalHome.classList.add('hidden');
-  if (deskStage) deskStage.classList.add('hidden');
-  if (chorDakatStage) chorDakatStage.classList.add('hidden');
-  if (chessStage) chessStage.classList.remove('hidden');
-  document.body.classList.add('in-game-mode');
+  document.getElementById('portal-home-view')?.classList.toggle('hidden', Boolean(game));
+  document.body.classList.toggle('in-game-mode', Boolean(game));
   document.body.classList.remove('cinematic-ui-hidden');
-  document.body.dataset.activeGame = 'wizard-chess';
+  document.body.dataset.activeGame = game;
+  if (!game) return;
 
-  if (!bootedGames.has('wizard-chess')) {
-    bootGame(
-      'wizard-chess',
-      () => import('./chess/wizardChessEngine.js'),
-      ({ initWizardChess }) => initWizardChess()
-    );
-  } else if (window.__wizardChessControl) {
-    window.__wizardChessControl.onEnterGame();
-  }
-}
-
-function enterChorDakatGame() {
-  if (window.__deskRacerControl) {
-    window.__deskRacerControl.onExitToHome();
-  }
-  if (window.__wizardChessControl) {
-    window.__wizardChessControl.onExitToHome();
-  }
-  const portalHome = document.getElementById('portal-home-view');
-  const deskStage = document.getElementById('desk-racer-stage');
-  const chessStage = document.getElementById('wizard-chess-stage');
-  const chorDakatStage = document.getElementById('chor-dakat-stage');
-  if (portalHome) portalHome.classList.add('hidden');
-  if (deskStage) deskStage.classList.add('hidden');
-  if (chessStage) chessStage.classList.add('hidden');
-  if (chorDakatStage) chorDakatStage.classList.remove('hidden');
-  document.body.classList.add('in-game-mode');
-  document.body.classList.remove('cinematic-ui-hidden');
-  document.body.dataset.activeGame = 'chor-dakat';
-
-  if (!bootedGames.has('chor-dakat')) {
-    bootGame(
-      'chor-dakat',
-      () => import('./chordakat/ChorDakatApp.tsx'),
-      ({ mountChorDakatGame }) => {
-        const mountRoot = document.getElementById('chor-dakat-react-root');
-        if (mountRoot) mountChorDakatGame(mountRoot, () => navigateTo(''));
-      }
-    );
-  }
-}
-
-function exitToPortalHome() {
-  if (window.__deskRacerControl) {
-    window.__deskRacerControl.onExitToHome();
-  }
-  if (window.__wizardChessControl) {
-    window.__wizardChessControl.onExitToHome();
-  }
-  const portalHome = document.getElementById('portal-home-view');
-  const deskStage = document.getElementById('desk-racer-stage');
-  const chessStage = document.getElementById('wizard-chess-stage');
-  const chorDakatStage = document.getElementById('chor-dakat-stage');
-  document.body.classList.remove('in-game-mode', 'cinematic-ui-hidden');
-  document.body.dataset.activeGame = '';
-  if (deskStage) deskStage.classList.add('hidden');
-  if (chessStage) chessStage.classList.add('hidden');
-  if (chorDakatStage) chorDakatStage.classList.add('hidden');
-  if (portalHome) portalHome.classList.remove('hidden');
+  if (game === 'desk-racer') deskRacerMode = mode;
+  const { load, start, control } = GAMES[game];
+  if (!bootedGames.has(game)) bootGame(game, load, start);
+  else control()?.onEnterGame(mode);
 }
 
 function setupWizardChessMobileSheet() {
@@ -231,12 +168,6 @@ function setupWizardChessMobileSheet() {
   }
 }
 
-const GAME_LINKS = {
-  'desk-racer': ['play', '1'],
-  'wizard-chess': ['game', 'chess'],
-  'chor-dakat': ['game', 'chordakat'],
-};
-
 // Returns '' for the home page.
 function gameFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -246,19 +177,12 @@ function gameFromUrl() {
   return '';
 }
 
-function showGame(game, mode) {
-  if (game === 'desk-racer') enterDeskRacerGame(mode);
-  else if (game === 'wizard-chess') enterWizardChessGame();
-  else if (game === 'chor-dakat') enterChorDakatGame();
-  else exitToPortalHome();
-}
-
 // Adds a history entry. Other query options, such as ?cam=2, stay in the link.
 function navigateTo(game, mode) {
   const url = new URL(window.location.href);
   ['game', 'play', 'screenshot'].forEach((name) => url.searchParams.delete(name));
   url.hash = '';
-  if (game) url.searchParams.set(...GAME_LINKS[game]);
+  if (game) url.searchParams.set(...GAMES[game].link);
   if (url.href !== window.location.href) window.history.pushState(null, '', url);
   showGame(game, mode);
 }
@@ -266,58 +190,20 @@ function navigateTo(game, mode) {
 function setupPortalHomepage() {
   setupWizardChessMobileSheet();
 
-  // All triggers that enter Desk Racer when clicked
-  const deskRacerTriggers = document.querySelectorAll('[data-launch-desk-racer]');
-  deskRacerTriggers.forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target && e.target.closest && e.target.closest('a[href]')) return;
-      e.preventDefault();
-      const mode = el.getAttribute('data-launch-mode') || null;
-      navigateTo('desk-racer', mode);
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.code === 'Enter' || e.code === 'Space') {
+  // Cards and buttons that open a game, e.g. [data-launch-wizard-chess]
+  for (const game of Object.keys(GAMES)) {
+    document.querySelectorAll(`[data-launch-${game}]`).forEach((el) => {
+      const launch = (e) => {
         if (e.target && e.target.closest && e.target.closest('a[href]')) return;
         e.preventDefault();
-        const mode = el.getAttribute('data-launch-mode') || null;
-        navigateTo('desk-racer', mode);
-      }
+        navigateTo(game, el.getAttribute('data-launch-mode') || null);
+      };
+      el.addEventListener('click', launch);
+      el.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'Space') launch(e);
+      });
     });
-  });
-
-  // All triggers that enter Wizard Chess 3D when clicked
-  const wizardChessTriggers = document.querySelectorAll('[data-launch-wizard-chess]');
-  wizardChessTriggers.forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target && e.target.closest && e.target.closest('a[href]')) return;
-      e.preventDefault();
-      navigateTo('wizard-chess');
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.code === 'Enter' || e.code === 'Space') {
-        if (e.target && e.target.closest && e.target.closest('a[href]')) return;
-        e.preventDefault();
-        navigateTo('wizard-chess');
-      }
-    });
-  });
-
-  // All triggers that enter Chor Dakat Police Babu when clicked
-  const chorDakatTriggers = document.querySelectorAll('[data-launch-chor-dakat]');
-  chorDakatTriggers.forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target && e.target.closest && e.target.closest('a[href]')) return;
-      e.preventDefault();
-      navigateTo('chor-dakat');
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.code === 'Enter' || e.code === 'Space') {
-        if (e.target && e.target.closest && e.target.closest('a[href]')) return;
-        e.preventDefault();
-        navigateTo('chor-dakat');
-      }
-    });
-  });
+  }
 
   // Back to GAME KHELBO Homepage buttons inside either game's HUD / dialogs
   const backButtons = document.querySelectorAll('[data-back-to-portal]');

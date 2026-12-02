@@ -48,7 +48,7 @@ No API keys or environment variables are needed.
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
-| `npm test` | Runs the chess rules, Chor Dakat and race record tests |
+| `npm test` | Runs the chess rules, Chor Dakat, lap counting and race record tests |
 | `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
@@ -167,8 +167,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 │   └── chordakat/
 │       ├── ChorDakatApp.tsx      # Game flow and interface
 │       ├── game/                 # Rules, bots, translations, storage and audio
-│       ├── components/           # 2.5D and 3D tables, icons and dialogs
-│       └── android/              # Sample Kotlin code shown in the game
+│       └── components/           # 2.5D and 3D tables, icons and dialogs
 ├── public/assets/
 │   ├── audio/                    # Desk Racer sound samples
 │   ├── data/                     # Track spline and desk layout
@@ -187,7 +186,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 ### 3D models
 
-Desk Racer's detailed models are not in this repository. They are downloaded from `gstatic.com` at run time, then looked for in the optional folder `public/assets/models/`. If a model can't be loaded, the game uses a version generated in code.
+Desk Racer's detailed models are in `public/assets/models/`. If a model can't be loaded, the game uses a version generated in code.
 
 Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 

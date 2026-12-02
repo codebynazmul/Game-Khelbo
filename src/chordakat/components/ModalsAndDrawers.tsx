@@ -17,7 +17,6 @@ import {
   formatRoleName,
 } from '../game/i18n';
 import { AggregatedStats, AppSettings } from '../game/storage';
-import { ANDROID_KOTLIN_FILES } from '../android/kotlinProjectFiles';
 import { AvatarIconSvg, RoleIconSvg } from './RoleIcons';
 
 export type ActiveModalType =
@@ -26,8 +25,7 @@ export type ActiveModalType =
   | 'setup'
   | 'howToPlay'
   | 'stats'
-  | 'settings'
-  | 'androidCode';
+  | 'settings';
 
 const AVATAR_OPTIONS = [...AVATAR_IDS];
 
@@ -875,113 +873,6 @@ export const VictoryPodiumModal: React.FC<{
           >
             {s.backToTitle}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const AndroidProjectModal: React.FC<{
-  onClose: () => void;
-}> = ({ onClose }) => {
-  const [selectedPath, setSelectedPath] = useState<string>(ANDROID_KOTLIN_FILES[0].path);
-  const [copied, setCopied] = useState(false);
-
-  const activeFile =
-    ANDROID_KOTLIN_FILES.find((f) => f.path === selectedPath) ?? ANDROID_KOTLIN_FILES[0];
-
-  const handleCopyFile = () => {
-    navigator.clipboard?.writeText(activeFile.code).catch(() => {});
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
-
-  const handleDownloadFullProjectBundle = () => {
-    const bundleContent = ANDROID_KOTLIN_FILES.map(
-      (f) =>
-        `// ============================================================================\n// FILE: ${f.path}\n// ============================================================================\n\n${f.code}\n\n`
-    ).join('\n');
-    const blob = new Blob([bundleContent], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'ChorDakatPoliceBabu-Android-Kotlin-Project.txt';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 pointer-events-auto"
-      style={{ backgroundColor: 'rgba(14, 8, 5, 0.90)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Android Kotlin Jetpack Compose Source Project"
-    >
-      <div className="w-full max-w-5xl h-[86vh] rounded-2xl bg-[#1A100B] border-2 border-[#B45309] shadow-2xl flex flex-col overflow-hidden text-[#FAF3E8]">
-        <div className="flex items-center justify-between px-5 py-3.5 bg-[#23140D] border-b border-[#F59E0B]/25">
-          <div>
-            <h2 className="text-lg font-bold font-display text-[#FDE68A]">
-              Android Kotlin + Jetpack Compose + Room + DataStore Project
-            </h2>
-            <p className="text-xs text-[#A89984]">
-              Complete production-ready source files · Min SDK 24 · Target SDK 35 · MVVM + StateFlow + JUnit4
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleDownloadFullProjectBundle}
-              className="px-3.5 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#1C0D06] text-xs font-bold transition-colors whitespace-nowrap shrink-0"
-            >
-              ⬇ Download All Source Files
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close Android Source Viewer"
-              className="px-3 py-1.5 rounded-lg bg-[#3B2114] hover:bg-[#4E2C1B] text-xs font-semibold text-[#FDE68A] transition-colors whitespace-nowrap shrink-0"
-            >
-              ✕ Close
-            </button>
-          </div>
-        </div>
-
-        <div className="flex-1 flex min-h-0">
-          <div className="w-72 bg-[#160C07] border-r border-[#F59E0B]/20 overflow-y-auto p-3 space-y-1 shrink-0">
-            {ANDROID_KOTLIN_FILES.map((file) => (
-              <button
-                key={file.path}
-                type="button"
-                onClick={() => setSelectedPath(file.path)}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors truncate ${
-                  file.path === activeFile.path
-                    ? 'bg-[#D97706] text-white font-bold'
-                    : 'text-[#D6C7B2] hover:bg-[#23140D] hover:text-white'
-                }`}
-              >
-                {file.title}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex-1 flex flex-col min-w-0 bg-[#120A06]">
-            <div className="flex items-center justify-between px-4 py-2 bg-[#1B100A] border-b border-[#F59E0B]/15">
-              <span className="font-mono text-xs text-[#FCD34D] truncate">{activeFile.path}</span>
-              <button
-                type="button"
-                onClick={handleCopyFile}
-                className="px-3 py-1 rounded bg-[#3B2114] hover:bg-[#4E2C1B] text-xs font-semibold text-[#FEF3C7] transition-colors whitespace-nowrap shrink-0"
-              >
-                {copied ? '✓ Copied!' : 'Copy File'}
-              </button>
-            </div>
-            <pre className="flex-1 p-4 overflow-auto text-xs font-mono text-[#E7DCCB] leading-relaxed select-text">
-              <code>{activeFile.code}</code>
-            </pre>
-          </div>
         </div>
       </div>
     </div>

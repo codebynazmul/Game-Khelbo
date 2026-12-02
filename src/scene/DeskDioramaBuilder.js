@@ -9,74 +9,17 @@ import {
 } from './CoasterTrackBuilder.js';
 
 let cachedDeskV4Textures = null;
-let deskExternalUpgraded = false;
-
-/**
- * Safely upgrades a CanvasTexture in-place if any of the candidate PNG URLs exist
- * (ignoring Vite SPA text/html fallback responses).
- */
-function upgradeDeskTextureIfPresent(targetTex, urls, isSRGB = false) {
-  const urlList = Array.isArray(urls) ? urls : [urls];
-  (async () => {
-    for (const url of urlList) {
-      try {
-        const head = await fetch(url, { method: 'HEAD' });
-        if (!head.ok) continue;
-        const ct = head.headers.get('content-type') || '';
-        if (ct.includes('text/html')) continue;
-
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = url;
-        });
-        targetTex.dispose();
-        targetTex.image = img;
-        if (isSRGB) {
-          targetTex.colorSpace = THREE.SRGBColorSpace;
-        }
-        targetTex.needsUpdate = true;
-        return;
-      } catch {
-        // Keep procedural fallback canvas
-      }
-    }
-  })();
-}
 
 /**
  * Generates procedural fallback normal/roughness/albedo maps for V4 Oak Wood and
- * Open-Cell Acoustic Microphone Foam, and optionally loads the 2K PNGs from /assets/textures/.
+ * Open-Cell Acoustic Microphone Foam.
  */
-function getDeskV4PBRTextures(upgradeExternal = false) {
+function getDeskV4PBRTextures() {
   if (cachedDeskV4Textures) {
-    if (upgradeExternal && !deskExternalUpgraded) {
-      deskExternalUpgraded = true;
-      upgradeDeskTextureIfPresent(
-        cachedDeskV4Textures.oakWoodAlbedoTex,
-        ['/assets/textures/oak_wood_2k.png?v=5.3', '/assets/textures/oak_wood_4k.png?v=5.3'],
-        true
-      );
-      upgradeDeskTextureIfPresent(
-        cachedDeskV4Textures.oakWoodNormalTex,
-        ['/assets/textures/oak_wood_normal_2k.png?v=5.3', '/assets/textures/oak_wood_normal.png?v=5.3'],
-        false
-      );
-      upgradeDeskTextureIfPresent(
-        cachedDeskV4Textures.oakWoodRoughnessTex,
-        ['/assets/textures/oak_wood_roughness_2k.png?v=5.3', '/assets/textures/oak_wood_roughness.png?v=5.3'],
-        false
-      );
-      upgradeDeskTextureIfPresent(cachedDeskV4Textures.micFoamAlbedoTex, '/assets/textures/mic_foam_v4_albedo_2k.png?v=5.2', true);
-      upgradeDeskTextureIfPresent(cachedDeskV4Textures.micFoamNormalTex, '/assets/textures/mic_foam_v4_normal_2k.png?v=5.2', false);
-      upgradeDeskTextureIfPresent(cachedDeskV4Textures.micFoamRoughnessTex, '/assets/textures/mic_foam_v4_roughness_2k.png?v=5.2', false);
-    }
     return cachedDeskV4Textures;
   }
 
-  // 1. Oak Wood Tangent-Space Normal & Roughness (512x256 procedural fallback -> 2K PNG upgrade)
+  // 1. Oak Wood Tangent-Space Normal & Roughness (512x256)
   const ow = 512;
   const oh = 256;
   const oakNormCanvas = document.createElement('canvas');
@@ -135,7 +78,7 @@ function getDeskV4PBRTextures(upgradeExternal = false) {
   oakWoodRoughnessTex.wrapT = THREE.RepeatWrapping;
   oakWoodRoughnessTex.anisotropy = 16;
 
-  // 2. Open-Cell Acoustic Microphone Foam Albedo, Cellular Normal & Roughness (512x512 -> 2K PNG upgrade)
+  // 2. Open-Cell Acoustic Microphone Foam Albedo, Cellular Normal & Roughness (512x512)
   const fw = 512;
   const fh = 512;
   const foamAlbedoCanvas = document.createElement('canvas');
@@ -223,28 +166,6 @@ function getDeskV4PBRTextures(upgradeExternal = false) {
   micFoamRoughnessTex.wrapT = THREE.RepeatWrapping;
   micFoamRoughnessTex.repeat.set(1, 1);
   micFoamRoughnessTex.anisotropy = 8;
-
-  if (upgradeExternal) {
-    deskExternalUpgraded = true;
-    upgradeDeskTextureIfPresent(
-      oakWoodAlbedoTex,
-      ['/assets/textures/oak_wood_2k.png?v=5.3', '/assets/textures/oak_wood_4k.png?v=5.3'],
-      true
-    );
-    upgradeDeskTextureIfPresent(
-      oakWoodNormalTex,
-      ['/assets/textures/oak_wood_normal_2k.png?v=5.3', '/assets/textures/oak_wood_normal.png?v=5.3'],
-      false
-    );
-    upgradeDeskTextureIfPresent(
-      oakWoodRoughnessTex,
-      ['/assets/textures/oak_wood_roughness_2k.png?v=5.3', '/assets/textures/oak_wood_roughness.png?v=5.3'],
-      false
-    );
-    upgradeDeskTextureIfPresent(micFoamAlbedoTex, '/assets/textures/mic_foam_v4_albedo_2k.png?v=5.2', true);
-    upgradeDeskTextureIfPresent(micFoamNormalTex, '/assets/textures/mic_foam_v4_normal_2k.png?v=5.2', false);
-    upgradeDeskTextureIfPresent(micFoamRoughnessTex, '/assets/textures/mic_foam_v4_roughness_2k.png?v=5.2', false);
-  }
 
   cachedDeskV4Textures = {
     oakWoodAlbedoTex,
@@ -1026,7 +947,7 @@ function buildDeskContactShadowGroup() {
 /**
  * Builds the 8 real-scale desk monuments defined in desk_manifest.json
  * with millimeter accuracy (1.0 unit = 1.0 meter, Y = 0.000 = oak tabletop surface).
- * Also integrates https://www.gstatic.com/aistudio/starter-apps/desk-racer/models/desk_props.glb when present.
+ * Also integrates /assets/models/desk_props.glb when present.
  */
 export function buildProceduralDeskDiorama(manifest) {
   const root = new THREE.Group();

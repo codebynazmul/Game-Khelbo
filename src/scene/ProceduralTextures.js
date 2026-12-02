@@ -2,8 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Generates high-definition procedural Canvas PBR textures for the
- * Golden-Hour 1:87 Micro-Coaster Desk Diorama, while also supporting
- * optional external textures from /assets/textures/.
+ * Golden-Hour 1:87 Micro-Coaster Desk Diorama.
  */
 export function createOakWoodTextures() {
   const width = 2048;
