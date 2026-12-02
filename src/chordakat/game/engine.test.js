@@ -13,7 +13,7 @@ import {
   proceedToPoliceGuess,
   submitPoliceGuess,
 } from './engine.ts';
-import { loadMatchHistory, recordCompletedMatch } from './storage.ts';
+import { loadMatchHistory, loadSettings, recordCompletedMatch } from './storage.ts';
 
 test('a full match scores caught and escaped rounds, then ends', () => {
   let state = createNewMatch({
@@ -84,4 +84,18 @@ test('a tie for first is a draw, not a win for the lower seat', (t) => {
   assert.equal(win.isDraw, false);
   assert.equal(win.humanWon, true);
   assert.equal(win.winnerName, 'Player 1');
+});
+
+test('damaged saved settings and history fall back instead of crashing', (t) => {
+  const saved = new Map([
+    ['gamekhelbo_cdpb_settings_v1', JSON.stringify({ language: 'fr', soundEnabled: false })],
+    ['gamekhelbo_cdpb_history_v1', JSON.stringify([null, 7, { id: 'ok' }])],
+  ]);
+  globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null };
+  t.after(() => delete globalThis.localStorage);
+
+  const settings = loadSettings();
+  assert.equal(settings.language, 'en');
+  assert.equal(settings.soundEnabled, false);
+  assert.deepEqual(loadMatchHistory(), [{ id: 'ok' }]);
 });

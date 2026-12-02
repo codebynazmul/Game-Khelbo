@@ -1,5 +1,5 @@
 import { BotDifficulty, GameMode, MatchState, Role, RoundPhase, getLeaderboard } from './engine';
-import { Language } from './i18n';
+import { Language, STRINGS } from './i18n';
 
 export interface AppSettings {
   language: Language;
@@ -50,11 +50,10 @@ export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-    };
+    const settings: AppSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    // An unknown language would crash every STRINGS[language] lookup.
+    if (!(settings.language in STRINGS)) settings.language = DEFAULT_SETTINGS.language;
+    return settings;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -133,7 +132,8 @@ export function loadMatchHistory(): MatchHistoryRecord[] {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    // Drop damaged items, which would crash the stats screen.
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === 'object') : [];
   } catch {
     return [];
   }
