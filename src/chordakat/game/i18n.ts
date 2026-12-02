@@ -42,7 +42,6 @@ export interface I18nStrings {
   howToPlay: string;
   statsAndHistory: string;
   settings: string;
-  androidSource: string;
   editNameBtn: string;
   playVsBots: string;
   setupMatch: string;
@@ -89,7 +88,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     howToPlay: 'How to Play',
     statsAndHistory: 'Stats & History',
     settings: 'Settings',
-    androidSource: 'Android Kotlin Source',
     editNameBtn: 'Edit Name',
     playVsBots: '▶ Play vs AI Bots',
     setupMatch: '⚙️ Match Setup',
@@ -134,7 +132,6 @@ export const STRINGS: Record<Language, I18nStrings> = {
     howToPlay: 'খেলার নিয়ম',
     statsAndHistory: 'পরিসংখ্যান ও ইতিহাস',
     settings: 'সেটিংস',
-    androidSource: 'Android Kotlin কোড',
     editNameBtn: 'নাম পরিবর্তন',
     playVsBots: '▶ এআই বটের সাথে খেলুন',
     setupMatch: '⚙️ ম্যাচ সেটআপ',

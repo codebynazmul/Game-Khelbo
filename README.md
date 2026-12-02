@@ -167,8 +167,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 │   └── chordakat/
 │       ├── ChorDakatApp.tsx      # Game flow and interface
 │       ├── game/                 # Rules, bots, translations, storage and audio
-│       ├── components/           # 2.5D and 3D tables, icons and dialogs
-│       └── android/              # Sample Kotlin code shown in the game
+│       └── components/           # 2.5D and 3D tables, icons and dialogs
 ├── public/assets/
 │   ├── audio/                    # Desk Racer sound samples
 │   ├── data/                     # Track spline and desk layout

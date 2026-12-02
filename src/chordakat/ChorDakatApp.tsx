@@ -40,7 +40,6 @@ import { ThreeTabletopCanvas } from './components/ThreeTabletopCanvas';
 import { AvatarIconSvg, TitleEmblemSvg } from './components/RoleIcons';
 import {
   ActiveModalType,
-  AndroidProjectModal,
   HowToPlayModal,
   InGameRenameModal,
   PauseModal,
@@ -507,13 +506,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
                 className="min-h-[44px] px-3 py-2 rounded-xl bg-[#26150D] hover:bg-[#382014] border border-[#F59E0B]/30 text-xs font-semibold text-[#FAF3E8] transition-colors whitespace-nowrap shrink-0"
               >
                 {s.settings}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveModal('androidCode')}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#3B2110] hover:bg-[#522E17] border border-[#F59E0B] text-xs font-bold text-[#FDE68A] transition-colors whitespace-nowrap shrink-0"
-              >
-                {s.androidSource}
               </button>
             </div>
           </div>
@@ -1032,10 +1024,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
           onUpdateSettings={handleUpdateSettings}
           onClose={() => setActiveModal('none')}
         />
-      )}
-
-      {activeModal === 'androidCode' && (
-        <AndroidProjectModal onClose={() => setActiveModal('none')} />
       )}
     </div>
   );
