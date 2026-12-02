@@ -48,7 +48,7 @@ No API keys or environment variables are needed.
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs the TypeScript compiler without emitting files (`tsc --noEmit`) |
-| `npm test` | Runs the chess rules, Chor Dakat and race record tests |
+| `npm test` | Runs the chess rules, Chor Dakat, lap counting and race record tests |
 | `npm run clean` | Deletes `dist/` (Unix-like shells) |
 
 ### Direct links
