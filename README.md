@@ -187,7 +187,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 ### 3D models
 
-Desk Racer's detailed models are not in this repository. They are downloaded from `gstatic.com` at run time, then looked for in the optional folder `public/assets/models/`. If a model can't be loaded, the game uses a version generated in code.
+Desk Racer's detailed models are in `public/assets/models/`. If a model can't be loaded, the game uses a version generated in code.
 
 Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 

@@ -1026,7 +1026,7 @@ function buildDeskContactShadowGroup() {
 /**
  * Builds the 8 real-scale desk monuments defined in desk_manifest.json
  * with millimeter accuracy (1.0 unit = 1.0 meter, Y = 0.000 = oak tabletop surface).
- * Also integrates https://www.gstatic.com/aistudio/starter-apps/desk-racer/models/desk_props.glb when present.
+ * Also integrates /assets/models/desk_props.glb when present.
  */
 export function buildProceduralDeskDiorama(manifest) {
   const root = new THREE.Group();
