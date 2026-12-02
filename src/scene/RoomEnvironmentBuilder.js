@@ -2,100 +2,12 @@ import * as THREE from 'three';
 import { createNightWindowTexture } from './DeskDioramaBuilder.js';
 
 let cachedRoomTextures = null;
-let roomExternalUpgraded = false;
 
 /**
- * Asynchronously upgrades a Three.js CanvasTexture in-place if any candidate URL exists
- * on the server (ignoring Vite SPA HTML fallbacks).
+ * Builds and caches all procedural high-DPI textures for the bedroom environment.
  */
-function upgradeRoomTextureIfPresent(targetTex, urls, isSRGB = true) {
-  const urlList = Array.isArray(urls) ? urls : [urls];
-  (async () => {
-    for (const url of urlList) {
-      try {
-        const head = await fetch(url, { method: 'HEAD' });
-        if (!head.ok) continue;
-        const ct = head.headers.get('content-type') || '';
-        if (ct.includes('text/html')) continue;
-
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = url;
-        });
-        targetTex.dispose();
-        targetTex.image = img;
-        if (isSRGB) {
-          targetTex.colorSpace = THREE.SRGBColorSpace;
-        }
-        targetTex.needsUpdate = true;
-        return;
-      } catch {
-        // Keep procedural high-DPI CanvasTexture fallback
-      }
-    }
-  })();
-}
-
-function triggerRoomTextureUpgrades(texSet) {
-  if (!texSet || roomExternalUpgraded) return;
-  roomExternalUpgraded = true;
-  upgradeRoomTextureIfPresent(
-    texSet.gemini4CandleLabelTex,
-    [
-      '/assets/textures/gemini_4_candle_label_2k.png?v=5.5',
-      '/assets/textures/gemini_4_candle_label_2k.png?v=5.4',
-      '/assets/textures/gemini_4_candle_label_2k.png',
-    ],
-    true
-  );
-  upgradeRoomTextureIfPresent(
-    texSet.carpetAlbedoTex,
-    [
-      '/assets/textures/room_carpet_2k.png?v=5.5',
-      '/assets/textures/room_carpet_2k.png?v=5.4',
-      '/assets/textures/room_carpet_2k.png',
-    ],
-    true
-  );
-  upgradeRoomTextureIfPresent(
-    texSet.carpetNormalTex,
-    [
-      '/assets/textures/room_carpet_normal_2k.png?v=5.5',
-      '/assets/textures/room_carpet_normal_2k.png?v=5.4',
-      '/assets/textures/room_carpet_normal_2k.png',
-    ],
-    false
-  );
-  upgradeRoomTextureIfPresent(
-    texSet.darkWalnutTex,
-    [
-      '/assets/textures/room_walnut_wood_2k.png?v=5.5',
-      '/assets/textures/room_walnut_wood_2k.png?v=5.4',
-      '/assets/textures/room_walnut_wood_2k.png',
-    ],
-    true
-  );
-  upgradeRoomTextureIfPresent(
-    texSet.windowCityFacadeTex,
-    [
-      '/assets/textures/window_city_facade_2k.png?v=5.5',
-      '/assets/textures/window_city_facade_2k.png?v=5.4',
-      '/assets/textures/window_city_facade_2k.png',
-    ],
-    true
-  );
-}
-
-/**
- * Builds and caches all procedural high-DPI textures for the bedroom environment,
- * with optional asynchronous upgrade to 2K PNG textures in /assets/textures/.
- */
-function getRoomEnvironmentTextures(upgradeExternal = false) {
+function getRoomEnvironmentTextures() {
   if (cachedRoomTextures) {
-    if (upgradeExternal) triggerRoomTextureUpgrades(cachedRoomTextures);
     return cachedRoomTextures;
   }
 
