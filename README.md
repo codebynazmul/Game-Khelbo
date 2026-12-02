@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with three games built on Three.js, React and Vite.
+A browser gaming portal with four games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -19,6 +19,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Desk Racer](#desk-racer) | 3D racing | Solo time trial, or against 3 AI karts |
 | [Wizard Chess 3D](#wizard-chess-3d) | 3D strategy | Against the AI, as White or Black |
 | [Chor Dakat Police Babu](#chor-dakat-police-babu) (চোর ডাকাত পুলিশ বাবু) | Party / tabletop | Against 3 AI bots, in English or Bangla |
+| [BuildCity](#buildcity) | City builder | Single player, tycoon economy or free build |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -60,6 +61,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?play=1` | Desk Racer |
 | `/?game=chess` | Wizard Chess 3D |
 | `/?game=chordakat` | Chor Dakat Police Babu |
+| `/?game=buildcity` | BuildCity |
 
 ## Desk Racer
 
@@ -135,6 +137,31 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 | `M` | Toggle sound |
 | `H` | Collapse / expand the action panel |
 
+## BuildCity
+
+Build an alpine town and ski resort on an isometric pixel-art mountain, with ski lifts, rated ski runs, a mountain coaster, a Winter Festival and hundreds of animated skiers and visitors.
+
+- **Modes:** Tycoon Economy, where lift passes, shops and dining earn money, or Free-Build with no limits. Choose a starting valley on the game's own title screen.
+- **Resort stats:** money, crowd size, a 1–5 star reputation, guest warmth and thrill, and 12 milestones in the Resort Guide.
+- **Lighting:** Bluebird Day, Alpenglow and Night Ski.
+- **Export:** save the whole mountain as a PNG.
+- **No saving:** the city starts over when you reload or return to the portal.
+
+| Key | Action |
+| --- | --- |
+| `P` | Pause / play the simulation |
+| `Ctrl`/`Cmd` + `Z` / `Y` | Undo / redo |
+| `+` / `-` | Zoom in / out |
+| `0` | Reset zoom and centre the mountain |
+| `G` | Open the Resort Guide |
+| `F` | Start the Winter Festival finale |
+| `C` | Toggle the showcase camera tour |
+| `H` | Hide the interface |
+| `M` | Toggle sound |
+| `Esc` | Leave the current build tool |
+
+BuildCity was made separately as a plain-JavaScript page. Its copy lives in `public/buildcity/` and is shown in a frame (see [How it fits together](#how-it-fits-together)).
+
 ## Tech stack
 
 | Area | Technology |
@@ -143,6 +170,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 | 3D graphics | Three.js, with post-processing and custom GLSL shaders |
 | Portal, Desk Racer and Wizard Chess | JavaScript and HTML |
 | Chor Dakat Police Babu | React 19 and TypeScript, with Canvas 2D and Three.js tables |
+| BuildCity | Plain JavaScript and Canvas 2D pixel art, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -152,7 +180,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 
 ```text
 .
-├── index.html                    # Portal and containers for all three games
+├── index.html                    # Portal and containers for all four games
 ├── src/
 │   ├── main.js                   # Entry point: portal, navigation and game loading
 │   ├── deskRacer.js              # Desk Racer scene, interface and controls
@@ -168,19 +196,23 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 │       ├── ChorDakatApp.tsx      # Game flow and interface
 │       ├── game/                 # Rules, bots, translations, storage and audio
 │       └── components/           # 2.5D and 3D tables, icons and dialogs
-├── public/assets/
-│   ├── audio/                    # Desk Racer sound samples
-│   ├── data/                     # Track spline and desk layout
-│   └── aistudio/                 # Site images
+├── public/
+│   ├── buildcity/                # BuildCity: its own page, scripts, CSS and sprite sheets
+│   └── assets/
+│       ├── audio/                # Desk Racer sound samples
+│       ├── data/                 # Track spline and desk layout
+│       ├── models/               # Desk Racer 3D models
+│       └── aistudio/             # Site images and game card pictures
 ├── vite.config.ts
 └── vercel.json
 ```
 
 ### How it fits together
 
-- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. `bootGame()` downloads each game's code with a dynamic import the first time it opens. There is no router library: `navigateTo()` updates the URL, and `popstate` handles Back and Forward.
+- `index.html` loads `src/main.js`, which shows and hides the portal and game containers. Every game is listed once in the `GAMES` table there, with its link, how to load and start it, and its pause controls. `bootGame()` downloads each game's code with a dynamic import the first time it opens. There is no router library: `navigateTo()` updates the URL, and `popstate` handles Back and Forward.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
 - Chor Dakat Police Babu mounts as a React app inside its container.
+- BuildCity loads `/buildcity/index.html` into an iframe, which keeps its styles and element IDs apart from the portal. Leaving the game unloads the frame to stop its sound and animation.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
 - Run-time assets belong in `public/` and use root-relative URLs such as `/assets/data/track_spline.json`.
 
@@ -194,8 +226,9 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 1. Add a game card and a hidden game container to `index.html`. Set the card's `data-game-cat` and `data-game-keywords` for filtering and search.
 2. Put the game code in its own folder under `src/`.
-3. In `src/main.js`, add an enter function that loads the game with `bootGame()`, add the game to `GAME_LINKS`, `gameFromUrl()` and `showGame()`, connect its launch buttons to `navigateTo()`, and hide the new container in the other enter functions and `exitToPortalHome()`.
-4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game when the player leaves.
+   A game that is already a finished standalone page can go in `public/<name>/` and load in an iframe instead, like BuildCity.
+3. In `src/main.js`, add an entry to the `GAMES` table: its URL `link`, `load` and `start` functions, and a `control` with `onEnterGame` / `onExitToHome`. Add the URL to `gameFromUrl()`. Launch buttons with `data-launch-<id>` and back buttons with `data-back-to-portal` are connected automatically. The container's ID must be `<id>-stage`.
+4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game in `onExitToHome`.
 5. Update the game and category counts in `index.html` and `src/main.js`.
 
 ## Deployment
@@ -204,7 +237,7 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 | Setting | Value |
 | --- | --- |
-| Install command | `npm ci --legacy-peer-deps` |
+| Install command | `npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 
@@ -215,6 +248,8 @@ Everything in `public/` is included in the deployed site. Don't put private file
 ## Known limitations
 
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
+- **BuildCity has no save.** Its city resets on reload or when you go back to the portal.
+- **BuildCity is a copy.** Changes in its own repository don't appear here until `public/buildcity/` is updated.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
 
 ## License
