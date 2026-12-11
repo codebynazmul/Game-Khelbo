@@ -20,7 +20,7 @@
   </head>
   <body>
     <!-- =====================================================================
-         1. GAME KHELBO — CRAZYGAMES / POKI STYLE PORTAL HOMEPAGE (4 GAMES)
+         1. GAME KHELBO — CRAZYGAMES / POKI STYLE PORTAL HOMEPAGE (5 GAMES)
          ===================================================================== -->
     <div id="portal-home-view" class="portal-home-view">
       <!-- Top Portal Navbar -->
@@ -71,7 +71,7 @@
         <div class="portal-nav-right">
           <div class="portal-count-pill">
             <span class="portal-live-dot"></span>
-            <span>4 Official Games</span>
+            <span>5 Official Games</span>
           </div>
           <button
             type="button"
@@ -97,27 +97,27 @@
               type="button"
               class="portal-nav-btn active"
               data-cat-filter="all"
-              data-cat-title="All Games on GAME KHELBO (4)"
+              data-cat-title="All Games on GAME KHELBO (5)"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                 <polyline points="9 22 9 12 15 12 15 22"></polyline>
               </svg>
               <span>Home · All Games</span>
-              <span class="portal-nav-count">4</span>
+              <span class="portal-nav-count">5</span>
             </button>
             <button
               type="button"
               class="portal-nav-btn"
               data-cat-filter="racing"
-              data-cat-title="3D Racing &amp; Physics Games (1)"
+              data-cat-title="3D Racing &amp; Physics Games (2)"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polygon points="10 8 16 12 10 16 10 8"></polygon>
               </svg>
               <span>3D Racing</span>
-              <span class="portal-nav-count">1</span>
+              <span class="portal-nav-count">2</span>
             </button>
             <button
               type="button"
@@ -268,10 +268,10 @@
           <section class="portal-games-section" aria-labelledby="portal-grid-heading">
             <div class="portal-section-header">
               <div>
-                <h2 id="portal-grid-heading" class="portal-section-title">All Games on GAME KHELBO (4)</h2>
+                <h2 id="portal-grid-heading" class="portal-section-title">All Games on GAME KHELBO (5)</h2>
                 <p class="portal-section-subtitle">Click on any game card below to launch and play in full 3D.</p>
               </div>
-              <span id="portal-games-count-pill" class="portal-section-pill">4 GAMES AVAILABLE</span>
+              <span id="portal-games-count-pill" class="portal-section-pill">5 GAMES AVAILABLE</span>
             </div>
 
             <div class="portal-games-grid">
@@ -534,12 +534,68 @@
                   </div>
                 </div>
               </article>
+              <!-- Game #5 on GAME KHELBO: Dune Rover -->
+              <article
+                id="portal-dune-rover-card"
+                class="portal-game-card"
+                role="button"
+                tabindex="0"
+                data-launch-dune-rover="true"
+                data-game-cat="racing"
+                data-game-keywords="dune rover desert driving stunts hill climb physics 2d racing flips garage upgrades"
+                aria-label="Play Dune Rover"
+              >
+                <div class="game-card-thumb">
+                  <div class="game-card-art-bg dune-rover-card-art">
+                    <div class="card-top-badges">
+                      <span class="card-tag-hot">NEW 2D DRIVING</span>
+                    </div>
+                    <div class="card-center-brand">
+                      <span class="card-eyebrow">DESERT PHYSICS · STUNTS</span>
+                      <h3 class="card-visual-title">DUNE ROVER</h3>
+                      <span class="card-visual-sub">50-Level Hill Driving Campaign</span>
+                    </div>
+                    <div class="card-hover-play-overlay">
+                      <div class="card-play-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
+                          <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                        </svg>
+                      </div>
+                      <span>CLICK TO PLAY NOW</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="game-card-body">
+                  <div class="game-card-header-row">
+                    <h3 class="game-card-name">Dune Rover</h3>
+                    <span class="game-card-genre">2D Driving</span>
+                  </div>
+                  <p class="game-card-description">
+                    Drive a rover over sand dunes, red rock canyons and salt flats. Land flips for coins and nitro,
+                    then upgrade your engine, tires and suspension in the garage.
+                  </p>
+                  <div class="game-card-meta-tags">
+                    <span>Single Player</span>
+                    <span>Physics</span>
+                    <span>Touch Controls</span>
+                  </div>
+                  <div class="game-card-cta-row">
+                    <span class="game-card-play-cta">
+                      <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                      </svg>
+                      PLAY GAME
+                    </span>
+                  </div>
+                </div>
+              </article>
             </div>
 
             <!-- Empty Search Result State -->
             <div id="portal-search-empty" class="portal-search-empty hidden">
-              <p>No matching game found for your search. Try searching for <strong>Desk Racer</strong>, <strong>Wizard Chess 3D</strong>, <strong>Chor Dakat Police Babu</strong>, or <strong>BuildCity</strong>.</p>
-              <button id="portal-clear-search-btn" type="button" class="portal-reset-search-btn">Show All 4 Games</button>
+              <p>No matching game found for your search. Try searching for <strong>Desk Racer</strong>, <strong>Wizard Chess 3D</strong>, <strong>Chor Dakat Police Babu</strong>, <strong>BuildCity</strong>, or <strong>Dune Rover</strong>.</p>
+              <button id="portal-clear-search-btn" type="button" class="portal-reset-search-btn">Show All 5 Games</button>
             </div>
           </section>
 
@@ -1314,6 +1370,12 @@
     <!-- 5. BUILDCITY GAME STAGE: its own page in a frame, so its styles and IDs stay apart from the portal -->
     <div id="buildcity-stage" class="buildcity-stage hidden">
       <iframe id="buildcity-frame" title="BuildCity" allow="autoplay; fullscreen"></iframe>
+      <button type="button" class="gk-back-home-btn buildcity-home-btn" data-back-to-portal>HOME</button>
+    </div>
+
+    <!-- 6. DUNE ROVER GAME STAGE: its own page in a frame, like BuildCity -->
+    <div id="dune-rover-stage" class="buildcity-stage hidden">
+      <iframe id="dune-rover-frame" title="Dune Rover" allow="autoplay; fullscreen"></iframe>
       <button type="button" class="gk-back-home-btn buildcity-home-btn" data-back-to-portal>HOME</button>
     </div>
 

@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with four games built on Three.js, React and Vite.
+A browser gaming portal with five games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -20,6 +20,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Wizard Chess 3D](#wizard-chess-3d) | 3D strategy | Against the AI, as White or Black |
 | [Chor Dakat Police Babu](#chor-dakat-police-babu) (চোর ডাকাত পুলিশ বাবু) | Party / tabletop | Against 3 AI bots, in English or Bangla |
 | [BuildCity](#buildcity) | City builder | Single player, tycoon economy or free build |
+| [Dune Rover](#dune-rover) | 2D driving | Single player, 50-level campaign or endless run |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -62,6 +63,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=chess` | Wizard Chess 3D |
 | `/?game=chordakat` | Chor Dakat Police Babu |
 | `/?game=buildcity` | BuildCity |
+| `/?game=dunerover` | Dune Rover |
 
 ## Desk Racer
 
@@ -162,6 +164,26 @@ Build an alpine town and ski resort on an isometric pixel-art mountain, with ski
 
 BuildCity was made separately as a plain-JavaScript page. Its copy lives in `public/buildcity/` and is shown in a frame (see [How it fits together](#how-it-fits-together)).
 
+## Dune Rover
+
+Drive a rover across procedurally generated desert hills with spring-damper suspension physics. The ground changes from sand dunes to a red rock canyon to salt flats the further you go.
+
+- **Modes:** a 50-level campaign with up to 3 stars per level, or an endless run.
+- **Stunts:** land a full front or back flip for coins, slow motion and a nitro boost.
+- **Garage:** 4 upgrade tracks (engine, tires, suspension, fuel tank) and 7 rover bodies.
+- **Saving:** coins, upgrades and best distance are kept in the browser's `localStorage`.
+
+| Key | Action |
+| --- | --- |
+| `D` / `→` | Gas |
+| `A` / `←` | Brake / reverse |
+| `W` / `↑`, `S` / `↓` | Tilt forward / backward in the air |
+| `P` / `Esc` | Pause |
+
+On touch screens, use the on-screen GAS and BRAKE pedals.
+
+Dune Rover was made separately as a plain-JavaScript page. Its copy lives in `public/dune-rover/` and is shown in a frame, like BuildCity.
+
 ## Tech stack
 
 | Area | Technology |
@@ -171,6 +193,7 @@ BuildCity was made separately as a plain-JavaScript page. Its copy lives in `pub
 | Portal, Desk Racer and Wizard Chess | JavaScript and HTML |
 | Chor Dakat Police Babu | React 19 and TypeScript, with Canvas 2D and Three.js tables |
 | BuildCity | Plain JavaScript and Canvas 2D pixel art, in an iframe |
+| Dune Rover | Plain JavaScript and Canvas 2D, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -180,7 +203,7 @@ BuildCity was made separately as a plain-JavaScript page. Its copy lives in `pub
 
 ```text
 .
-├── index.html                    # Portal and containers for all four games
+├── index.html                    # Portal and containers for all five games
 ├── src/
 │   ├── main.js                   # Entry point: portal, navigation and game loading
 │   ├── deskRacer.js              # Desk Racer scene, interface and controls
@@ -198,6 +221,7 @@ BuildCity was made separately as a plain-JavaScript page. Its copy lives in `pub
 │       └── components/           # 2.5D and 3D tables, icons and dialogs
 ├── public/
 │   ├── buildcity/                # BuildCity: its own page, scripts, CSS and sprite sheets
+│   ├── dune-rover/               # Dune Rover: its own page, script bundle and CSS
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples
 │       ├── data/                 # Track spline and desk layout
@@ -212,7 +236,7 @@ BuildCity was made separately as a plain-JavaScript page. Its copy lives in `pub
 - `index.html` loads `src/main.js`, which shows and hides the portal and game containers. Every game is listed once in the `GAMES` table there, with its link, how to load and start it, and its pause controls. `bootGame()` downloads each game's code with a dynamic import the first time it opens. There is no router library: `navigateTo()` updates the URL, and `popstate` handles Back and Forward.
 - `document.body.dataset.activeGame` identifies the open game, so game controls don't respond in the wrong one.
 - Chor Dakat Police Babu mounts as a React app inside its container.
-- BuildCity loads `/buildcity/index.html` into an iframe, which keeps its styles and element IDs apart from the portal. Leaving the game unloads the frame to stop its sound and animation.
+- BuildCity and Dune Rover load `/buildcity/index.html` and `/dune-rover/index.html` into iframes (`frameGame()` in `src/main.js`), which keeps their styles and element IDs apart from the portal. Leaving a game unloads its frame to stop its sound and animation.
 - Chor Dakat's rules in `src/chordakat/game/engine.ts` are separate from its interface.
 - Run-time assets belong in `public/` and use root-relative URLs such as `/assets/data/track_spline.json`.
 
@@ -249,7 +273,8 @@ Everything in `public/` is included in the deployed site. Don't put private file
 
 - **Pass & Play isn't available.** Some code for it exists, but there is no way to select it.
 - **BuildCity has no save.** Its city resets on reload or when you go back to the portal.
-- **BuildCity is a copy.** Changes in its own repository don't appear here until `public/buildcity/` is updated.
+- **BuildCity and Dune Rover are copies.** Changes in their own repositories don't appear here until `public/buildcity/` or `public/dune-rover/` is updated.
+- **Leaving Dune Rover ends the current run.** Coins and upgrades are saved, but a drive in progress is lost.
 - **Some chess rules are missing.** There is no en passant, choice of promotion piece, or draw by repetition, the fifty-move rule or insufficient material.
 
 ## License

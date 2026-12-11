@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dune Rover - Desert Driving & Stunts</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Biome Transition Banner -->
+  <div id="biomeBanner" class="biome-banner hidden"></div>
+
+  <!-- TITLE SCREEN -->
+  <div id="screenTitle" class="ui-overlay">
+    <div class="title-card interactive">
+      <h1 class="title-logo">DUNE ROVER</h1>
+      <div class="title-subtitle">DESERT PHYSICS DRIVING</div>
+
+      <div class="title-stats-bar">
+        <div class="stat-item">
+          <span class="stat-label">Best Record</span>
+          <span id="titleBestDistance" class="stat-value">0 m</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Coins Bank</span>
+          <span id="titleCoins" class="stat-value">★ 0</span>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btnTitleLevels" class="btn btn-large">50 LEVELS CAMPAIGN</button>
+        <button id="btnTitleDrive" class="btn btn-secondary">ENDLESS RUN</button>
+        <button id="btnTitleGarage" class="btn btn-secondary">GARAGE & UPGRADES</button>
+        <button id="btnSoundToggle" class="btn btn-secondary" style="font-size: 0.9rem; padding: 10px;">🔊 Sound: ON</button>
+      </div>
+
+      <div class="title-controls-tip">
+        <b>Controls:</b> <kbd>D</kbd> or <kbd>→</kbd> Gas &bull; <kbd>A</kbd> or <kbd>←</kbd> Brake &bull; <kbd>W</kbd>/<kbd>S</kbd> Air Tilt<br>
+        <i>Land full 360° flips for 100 bonus coins and nitro boost!</i>
+      </div>
+    </div>
+  </div>
+
+  <!-- 50-LEVEL CAMPAIGN SCREEN -->
+  <div id="screenLevels" class="ui-overlay hidden">
+    <div class="levels-container interactive">
+      <div class="garage-header">
+        <div>
+          <h2 class="garage-title">50 LEVELS</h2>
+          <div id="levelsProgressText" class="levels-subtitle">Unlocked: 1 / 50</div>
+        </div>
+        <div class="coin-pill">
+          <span>★</span>
+          <span id="levelsTotalStars">0 / 150</span>
+        </div>
+      </div>
+
+      <div id="levelsGrid" class="levels-grid">
+        <!-- Rendered dynamically by game.js -->
+      </div>
+
+      <div class="garage-footer">
+        <button id="btnLevelsBack" class="btn btn-secondary">◀ BACK TO TITLE</button>
+        <button id="btnLevelsPlayNext" class="btn btn-large">PLAY LEVEL 1 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GARAGE & UPGRADES SCREEN -->
+  <div id="screenGarage" class="ui-overlay hidden">
+    <div class="garage-container interactive">
+      <div class="garage-header">
+        <h2 class="garage-title">GARAGE</h2>
+        <div class="coin-pill">
+          <span>★</span>
+          <span id="garageCoins">0</span>
+        </div>
+      </div>
+
+      <div class="section-title">PERFORMANCE UPGRADES (8 LEVELS)</div>
+      <div id="garageTracks" class="upgrade-tracks">
+        <!-- Rendered dynamically by game.js -->
+      </div>
+
+      <div class="section-title">ROVER CHASSIS BODIES</div>
+      <div id="garageBodies" class="bodies-grid">
+        <!-- Rendered dynamically by game.js -->
+      </div>
+
+      <div class="garage-footer">
+        <button id="btnGarageBack" class="btn btn-secondary">◀ BACK TO TITLE</button>
+        <button id="btnGarageDrive" class="btn btn-large">DRIVE NOW ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="screenHUD" class="ui-overlay hidden">
+    <div class="hud-top">
+      <button id="btnPause" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.9rem;">❚❚ PAUSE</button>
+
+      <div class="hud-distance-box">
+        <span id="hudLevelBadge" class="hud-level-badge hidden">LEVEL 1</span>
+        <span class="hud-distance-label">Distance</span>
+        <span id="hudDistance" class="hud-distance-val">0 m</span>
+      </div>
+
+      <div id="hudCoins" class="hud-coins-box">★ 0</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-fuel-gauge">
+        <div class="hud-fuel-header">
+          <span>FUEL LEVEL</span>
+          <span id="hudFuelText">60s</span>
+        </div>
+        <div class="fuel-bar-track">
+          <div id="hudFuelBar" class="fuel-bar"></div>
+        </div>
+      </div>
+
+      <div id="hudSpeed" class="hud-speedometer">0 km/h</div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="screenPause" class="ui-overlay hidden">
+    <div class="pause-card interactive">
+      <h2 class="pause-title">GAME PAUSED</h2>
+      <div class="pause-actions">
+        <button id="btnResume" class="btn">RESUME</button>
+        <button id="btnQuitToMenu" class="btn btn-secondary">QUIT TO HOME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="screenResults" class="ui-overlay hidden">
+    <div class="results-card interactive">
+      <h2 id="resultsTitle" class="results-title">RUN FINISHED</h2>
+      <div id="resultsStars" class="results-stars hidden"></div>
+      <div id="resultsNewRecordBadge" class="new-record-badge" style="display: none;">🏆 NEW RECORD!</div>
+
+      <div class="results-grid">
+        <div class="stat-item">
+          <span class="stat-label">Distance</span>
+          <span id="resultsDistance" class="stat-value">0 m</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Best Record</span>
+          <span id="resultsBest" class="stat-value">0 m</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Coins Collected</span>
+          <span id="resultsCoins" class="stat-value">★ 0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Air Flips</span>
+          <span id="resultsFlips" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="results-actions">
+        <button id="btnResultsNextLevel" class="btn btn-large hidden">NEXT LEVEL ▶</button>
+        <button id="btnWatchAdDouble" class="btn btn-ad">🎬 Double Coins (Watch Ad)</button>
+        <button id="btnWatchAdRevive" class="btn btn-revive hidden">⚡ Continue from Checkpoint</button>
+        <button id="btnResultsRetry" class="btn btn-large">DRIVE AGAIN</button>
+        <button id="btnResultsLevels" class="btn btn-secondary hidden">ALL LEVELS</button>
+        <button id="btnResultsGarage" class="btn btn-secondary">GARAGE & UPGRADES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REWARDED AD MODAL (SIMULATION) -->
+  <div id="modalAd" class="hidden" style="display: none;">
+    <div class="ad-card">
+      <h3 id="adModalTitle" style="color: #ffab00; font-size: 1.4rem; margin-bottom: 8px;">Rewarded Video Sponsor</h3>
+      <p style="color: #90caf9; font-size: 0.9rem;">Thank you for supporting Dune Rover!</p>
+      <div id="adCountdown" class="ad-countdown">3s</div>
+      <p style="color: #b0bec5; font-size: 0.8rem;">Reward will be granted upon completion...</p>
+    </div>
+  </div>
+
+  <!-- ON-SCREEN TOUCH PEDALS (MOBILE / TABLET) -->
+  <div id="touchPedals" class="hidden">
+    <div id="pedalBrake" class="pedal">
+      <span>BRAKE</span>
+      <span class="pedal-sub">REV / TILT</span>
+    </div>
+    <div id="pedalGas" class="pedal">
+      <span>GAS</span>
+      <span class="pedal-sub">ACCEL / TILT</span>
+    </div>
+  </div>
+
+  <!-- Main Game Entry: self-contained bundle works everywhere (file:// and http://) -->
+  <script src="js/dune-rover.bundle.js"></script>
+</body>
+</html>
