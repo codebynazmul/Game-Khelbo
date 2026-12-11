@@ -2331,14 +2331,15 @@ export function initWizardChess() {
       if (isKingInCheck(oppColor, boardState)) {
         score += 45;
       }
-      for (let rr = 0; rr < 8; rr++) {
+      // Penalize once if any enemy piece can take on the target square.
+      findAttacker: for (let rr = 0; rr < 8; rr++) {
         for (let cc = 0; cc < 8; cc++) {
           const opp = boardState[rr][cc];
           if (opp && opp.color === oppColor) {
             const oppMoves = getPseudoMovesForPiece(rr, cc, boardState);
             if (oppMoves.some((om) => om.r === m.toR && om.c === m.toC)) {
               score -= PIECE_VALUES[piece.type] * 0.75;
-              break;
+              break findAttacker;
             }
           }
         }
