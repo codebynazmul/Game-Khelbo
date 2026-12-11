@@ -190,7 +190,12 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
     const policePlayer = matchState.players[matchState.policePlayerId];
     if (policePlayer?.isBot) {
-      botDecisionTimeoutRef.current = window.setTimeout(() => {
+      const decide = () => {
+        // Wait while the player is on the portal, so they don't miss the reveal.
+        if (document.body.dataset.activeGame !== 'chor-dakat') {
+          botDecisionTimeoutRef.current = window.setTimeout(decide, 500);
+          return;
+        }
         const strategy = getBotStrategy(matchState.difficulty);
         const chosenId = strategy.chooseSuspect(
           matchState.policePlayerId,
@@ -200,7 +205,8 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
           matchState.roundHistory
         );
         handleSelectSuspect(chosenId);
-      }, 1100);
+      };
+      botDecisionTimeoutRef.current = window.setTimeout(decide, 1100);
 
       return () => {
         if (botDecisionTimeoutRef.current !== null) {
