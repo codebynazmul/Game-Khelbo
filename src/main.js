@@ -2,7 +2,7 @@
 // GAME KHELBO PORTAL HOMEPAGE CONTROLLER (CrazyGames-Style Multi-Game 3D Portal)
 // Game #1: Desk Racer
 // Game #2: Wizard Chess 3D & Game #3: Chor Dakat Police Babu
-// Game #4: BuildCity
+// Game #4: BuildCity & Game #5: Dune Rover
 // ---------------------------------------------------------------------------
 const bootedGames = new Set();
 let deskRacerMode = null;
@@ -82,26 +82,29 @@ const GAMES = {
       if (mountRoot) mountChorDakatGame(mountRoot, () => navigateTo(''));
     },
   },
-  buildcity: {
-    link: ['game', 'buildcity'],
-    control: () => buildCityControl,
-    load: async () => ({}),
-    start: () => buildCityControl.onEnterGame(),
-  },
+  buildcity: frameGame('buildcity', 'buildcity'),
+  'dune-rover': frameGame('dune-rover', 'dunerover'),
 };
 
-// BuildCity is a separate static page (public/buildcity) shown in a frame.
-// shortcut: leaving unloads the frame to stop its sound and loop, so the city restarts; keep it alive if the game gets pause or save.
-const buildCityControl = {
-  onEnterGame: () => {
-    const frame = document.getElementById('buildcity-frame');
-    if (frame && !frame.src.includes('/buildcity/')) frame.src = '/buildcity/index.html';
-  },
-  onExitToHome: () => {
-    const frame = document.getElementById('buildcity-frame');
-    if (frame?.src.includes('/buildcity/')) frame.src = 'about:blank';
-  },
-};
+// BuildCity and Dune Rover are separate static pages (public/<id>) shown in a frame.
+// shortcut: leaving unloads the frame to stop its sound and loop, so an unsaved run restarts; keep it alive if a game gets pause.
+function frameGame(id, query) {
+  const page = `/${id}/index.html`;
+  const control = {
+    onEnterGame: () => {
+      const frame = document.getElementById(`${id}-frame`);
+      if (frame && !frame.src.includes(`/${id}/`)) {
+        frame.src = page;
+        frame.addEventListener('load', () => frame.focus(), { once: true }); // keyboard controls need focus inside the frame
+      }
+    },
+    onExitToHome: () => {
+      const frame = document.getElementById(`${id}-frame`);
+      if (frame?.src.includes(`/${id}/`)) frame.src = 'about:blank';
+    },
+  };
+  return { link: ['game', query], control: () => control, load: async () => ({}), start: () => control.onEnterGame() };
+}
 
 // Shows one game, or the home page when game is ''. Other games are paused.
 function showGame(game, mode = null) {
@@ -194,6 +197,7 @@ function gameFromUrl() {
   if (params.get('game') === 'chess') return 'wizard-chess';
   if (params.get('game') === 'chordakat') return 'chor-dakat';
   if (params.get('game') === 'buildcity') return 'buildcity';
+  if (params.get('game') === 'dunerover') return 'dune-rover';
   if (params.get('screenshot') === '1' || params.get('play') === '1') return 'desk-racer';
   return '';
 }
@@ -280,7 +284,7 @@ function setupPortalHomepage() {
         b.classList.toggle('active', isAll);
       });
       if (sectionHeading) {
-        sectionHeading.textContent = 'All Games on GAME KHELBO (4)';
+        sectionHeading.textContent = 'All Games on GAME KHELBO (5)';
       }
       filterPortalGames();
       if (searchInput) searchInput.focus();
@@ -293,7 +297,7 @@ function setupPortalHomepage() {
       navItems.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       activeCategoryFilter = btn.getAttribute('data-cat-filter') || 'all';
-      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (4)';
+      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (5)';
       if (sectionHeading) {
         sectionHeading.textContent = label;
       }
