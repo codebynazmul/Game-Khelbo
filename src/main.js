@@ -250,14 +250,29 @@ function setupPortalHomepage() {
   const sectionHeading = document.getElementById('portal-grid-heading');
   let activeCategoryFilter = 'all';
 
+  // Counts come from the cards, so adding a game needs no number changes.
+  const inCategory = (card, cat) => cat === 'all' || (card.getAttribute('data-game-cat') || '').split(' ').includes(cat);
+  const categoryTitle = (btn) => {
+    const cat = btn.getAttribute('data-cat-filter') || 'all';
+    const count = gameCards.filter((card) => inCategory(card, cat)).length;
+    return `${btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO'} (${count})`;
+  };
+  navItems.forEach((btn) => {
+    const cat = btn.getAttribute('data-cat-filter') || 'all';
+    const countEl = btn.querySelector('.portal-nav-count');
+    if (countEl) countEl.textContent = gameCards.filter((card) => inCategory(card, cat)).length;
+  });
+  document.querySelectorAll('[data-game-total]').forEach((el) => (el.textContent = gameCards.length));
+  const allGamesBtn = Array.from(navItems).find((b) => (b.getAttribute('data-cat-filter') || 'all') === 'all');
+  if (sectionHeading && allGamesBtn) sectionHeading.textContent = categoryTitle(allGamesBtn);
+
   function filterPortalGames() {
     const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
     let visibleCount = 0;
 
     gameCards.forEach((card) => {
-      const cats = (card.getAttribute('data-game-cat') || '').toLowerCase();
       const keywords = (card.getAttribute('data-game-keywords') || card.textContent || '').toLowerCase();
-      const matchesCat = activeCategoryFilter === 'all' || cats.includes(activeCategoryFilter);
+      const matchesCat = inCategory(card, activeCategoryFilter);
       const matchesSearch = !q || keywords.includes(q);
       const show = matchesCat && matchesSearch;
       card.classList.toggle('hidden', !show);
@@ -283,9 +298,7 @@ function setupPortalHomepage() {
         const isAll = (b.getAttribute('data-cat-filter') || 'all') === 'all';
         b.classList.toggle('active', isAll);
       });
-      if (sectionHeading) {
-        sectionHeading.textContent = 'All Games on GAME KHELBO (5)';
-      }
+      if (sectionHeading && allGamesBtn) sectionHeading.textContent = categoryTitle(allGamesBtn);
       filterPortalGames();
       if (searchInput) searchInput.focus();
     });
@@ -297,10 +310,7 @@ function setupPortalHomepage() {
       navItems.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       activeCategoryFilter = btn.getAttribute('data-cat-filter') || 'all';
-      const label = btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO (5)';
-      if (sectionHeading) {
-        sectionHeading.textContent = label;
-      }
+      if (sectionHeading) sectionHeading.textContent = categoryTitle(btn);
       filterPortalGames();
     });
   });
@@ -310,6 +320,7 @@ function setupPortalHomepage() {
     const game = gameFromUrl();
     if (game !== (document.body.dataset.activeGame || '')) showGame(game);
   };
+  filterPortalGames(); // fills the "N GAMES AVAILABLE" label
   window.addEventListener('popstate', showGameFromUrl);
   showGameFromUrl();
 }

@@ -13,7 +13,13 @@ import {
   proceedToPoliceGuess,
   submitPoliceGuess,
 } from './engine.ts';
-import { loadMatchHistory, loadSettings, recordCompletedMatch } from './storage.ts';
+import {
+  loadActiveMatchState,
+  loadMatchHistory,
+  loadSettings,
+  recordCompletedMatch,
+  saveActiveMatchState,
+} from './storage.ts';
 
 test('a full match scores caught and escaped rounds, then ends', () => {
   let state = createNewMatch({
@@ -98,4 +104,29 @@ test('damaged saved settings and history fall back instead of crashing', (t) => 
   assert.equal(settings.language, 'en');
   assert.equal(settings.soundEnabled, false);
   assert.deepEqual(loadMatchHistory(), [{ id: 'ok' }]);
+});
+
+test('a saved match in progress resumes, and a damaged one is dropped', (t) => {
+  const saved = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+  };
+  t.after(() => delete globalThis.localStorage);
+
+  let state = createNewMatch({
+    mode: GameMode.VS_BOTS,
+    difficulty: BotDifficulty.MEDIUM,
+    totalRounds: 3,
+    timerEnabled: true,
+  });
+  state = proceedToPoliceGuess(confirmPlayerPeeked(state, 0));
+  state = advanceFromScoreboard(advanceFromRoundResult(submitPoliceGuess(state, state.suspectPlayerIds[0])));
+  state = proceedToPoliceGuess(confirmPlayerPeeked(state, 0));
+
+  saveActiveMatchState(state);
+  assert.deepEqual(loadActiveMatchState(), state);
+
+  saveActiveMatchState({ ...state, suspectPlayerIds: [state.babuPlayerId, state.policePlayerId] });
+  assert.equal(loadActiveMatchState(), null);
 });
