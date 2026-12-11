@@ -253,7 +253,6 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
    A game that is already a finished standalone page can go in `public/<name>/` and load in an iframe instead, like BuildCity.
 3. In `src/main.js`, add an entry to the `GAMES` table: its URL `link`, `load` and `start` functions, and a `control` with `onEnterGame` / `onExitToHome`. Add the URL to `gameFromUrl()`. Launch buttons with `data-launch-<id>` and back buttons with `data-back-to-portal` are connected automatically. The container's ID must be `<id>-stage`.
 4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game in `onExitToHome`.
-5. Update the game and category counts in `index.html` and `src/main.js`.
 
 ## Deployment
 
