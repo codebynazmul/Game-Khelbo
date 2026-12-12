@@ -72,3 +72,25 @@ test('stalemate has no legal moves and no check', () => {
   assert.equal(isKingInCheck('b', board), false);
   assert.deepEqual(getAllLegalMoves('b', board), []);
 });
+
+test('en passant takes a pawn that just moved two squares, and only then', () => {
+  const empty = '........';
+  const board = parse(['....k...', empty, empty, '...pP...', empty, empty, empty, '....K...']);
+  const before = structuredClone(board);
+  const targets = () => getLegalMovesForPiece(3, 4, board).filter((m) => m.enPassant);
+
+  assert.deepEqual(targets(), [], 'not without a double step');
+  board[3][3].enPassant = true;
+  assert.deepEqual(targets(), [{ r: 2, c: 3, capture: true, enPassant: true }]);
+
+  // Taking would open the row to the rook, so it is not allowed.
+  board[3][0] = { type: 'rook', color: 'b', hasMoved: true };
+  board[3][7] = board[7][4];
+  board[7][4] = null;
+  assert.deepEqual(targets(), []);
+  board[7][4] = board[3][7];
+  board[3][7] = null;
+  board[3][0] = null;
+  delete board[3][3].enPassant;
+  assert.deepEqual(board, before);
+});

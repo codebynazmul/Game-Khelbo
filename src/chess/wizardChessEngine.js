@@ -1782,10 +1782,10 @@ export function initWizardChess() {
       return false;
     }
 
-    const legalForPiece = getLegalMovesForPiece(fromR, fromC, boardState);
-    if (!legalForPiece.some((m) => m.r === toR && m.c === toC)) {
-      return false;
-    }
+    const legalMove = getLegalMovesForPiece(fromR, fromC, boardState).find((m) => m.r === toR && m.c === toC);
+    if (!legalMove) return false;
+    // shortcut: en passant removes the passed pawn when the move lands, without the duel animation; give it one if players miss it.
+    const passedPawn = legalMove.enPassant ? boardState[fromR][toC] : null;
 
     const captured = targetOnDest;
     const isCapture = Boolean(captured);
@@ -2093,6 +2093,20 @@ export function initWizardChess() {
       piece.r = toR;
       piece.c = toC;
       piece.hasMoved = true;
+      // Only a pawn that has just moved two squares can be taken en passant.
+      for (const row of boardState) for (const p of row) if (p) p.enPassant = false;
+      piece.enPassant = piece.type === 'pawn' && Math.abs(toR - fromR) === 2;
+
+      if (passedPawn) {
+        boardState[fromR][toC] = null;
+        if (passedPawn.mesh) {
+          spawnStoneShatter(passedPawn.mesh.position.clone(), passedPawn.color);
+          scene.remove(passedPawn.mesh);
+        }
+        soundEngine.playStoneShatterSound('pawn');
+        if (piece.color === 'w') capturedByWhite += 1;
+        else capturedByBlack += 1;
+      }
 
       if (isCastling && castleRook) {
         boardState[fromR][castleRookFromC] = null;

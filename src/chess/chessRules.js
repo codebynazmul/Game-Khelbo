@@ -1,4 +1,5 @@
-// board is an 8x8 array of { type, color, hasMoved } or null. Row 0 is Black's back row.
+// board is an 8x8 array of { type, color, hasMoved, enPassant } or null. Row 0 is Black's back row.
+// enPassant is true only on a pawn that moved two squares in the last move.
 // Legal move checks change the board briefly, then put it back.
 
 export function getPseudoMovesForPiece(r, c, board) {
@@ -33,8 +34,11 @@ export function getPseudoMovesForPiece(r, c, board) {
     for (const dc of [-1, 1]) {
       if (inBounds(r + dir, c + dc)) {
         const target = board[r + dir][c + dc];
+        const beside = board[r][c + dc];
         if (target && target.color !== color) {
           moves.push({ r: r + dir, c: c + dc, capture: true });
+        } else if (!target && beside?.type === 'pawn' && beside.color !== color && beside.enPassant) {
+          moves.push({ r: r + dir, c: c + dc, capture: true, enPassant: true });
         }
       }
     }
@@ -96,11 +100,14 @@ export function getLegalMovesForPiece(r, c, board) {
   const legal = [];
   for (const m of pseudo) {
     const savedTarget = board[m.r][m.c];
+    const passedPawn = m.enPassant ? board[r][m.c] : null;
     board[m.r][m.c] = piece;
     board[r][c] = null;
+    if (passedPawn) board[r][m.c] = null;
     const inCheck = isKingInCheck(piece.color, board);
     board[r][c] = piece;
     board[m.r][m.c] = savedTarget;
+    if (passedPawn) board[r][m.c] = passedPawn;
     if (!inCheck) legal.push(m);
   }
 
