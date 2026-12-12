@@ -245,15 +245,11 @@ function setupPortalHomepage() {
 
   // Counts come from the cards, so adding a game needs no number changes.
   const inCategory = (card, cat) => cat === 'all' || (card.getAttribute('data-game-cat') || '').split(' ').includes(cat);
-  const categoryTitle = (btn) => {
-    const cat = btn.getAttribute('data-cat-filter') || 'all';
-    const count = gameCards.filter((card) => inCategory(card, cat)).length;
-    return `${btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO'} (${count})`;
-  };
+  const countFor = (btn) => gameCards.filter((card) => inCategory(card, btn.getAttribute('data-cat-filter') || 'all')).length;
+  const categoryTitle = (btn) => `${btn.getAttribute('data-cat-title') || 'All Games on GAME KHELBO'} (${countFor(btn)})`;
   navItems.forEach((btn) => {
-    const cat = btn.getAttribute('data-cat-filter') || 'all';
     const countEl = btn.querySelector('.portal-nav-count');
-    if (countEl) countEl.textContent = gameCards.filter((card) => inCategory(card, cat)).length;
+    if (countEl) countEl.textContent = countFor(btn);
   });
   document.querySelectorAll('[data-game-total]').forEach((el) => (el.textContent = gameCards.length));
   const allGamesBtn = Array.from(navItems).find((b) => (b.getAttribute('data-cat-filter') || 'all') === 'all');
