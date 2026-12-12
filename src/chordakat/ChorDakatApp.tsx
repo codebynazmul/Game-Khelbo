@@ -989,7 +989,6 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       {activeModal === 'setup' && (
         <SetupModal
           lang={lang}
-          initialMode={matchState.mode}
           settings={settings}
           players={matchState.players}
           onClose={() => setActiveModal('none')}
