@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import {
   getAllLegalMoves,
+  isInsufficientMaterial,
   getLegalMovesForPiece,
   getPseudoMovesForPiece,
   isKingInCheck
@@ -2713,6 +2714,10 @@ export function initWizardChess() {
           soundEngine.playDrawSound();
         }
       }
+    } else if (isInsufficientMaterial(boardState)) {
+      if (turnText) turnText.textContent = 'Draw — Not Enough Pieces to Win';
+      if (!gameOver) soundEngine.playDrawSound();
+      gameOver = true;
     } else {
       const turnLabel = currentTurn === 'w' ? 'White to Move' : 'Black to Move';
       const aiColor = playerColor === 'w' ? 'b' : 'w';

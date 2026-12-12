@@ -182,3 +182,9 @@ export function getAllLegalMoves(color, board) {
   }
   return all;
 }
+
+// True when neither side can ever checkmate: kings alone, or one bishop or knight with them.
+export function isInsufficientMaterial(board) {
+  const others = board.flat().filter((p) => p && p.type !== 'king');
+  return others.length === 0 || (others.length === 1 && ['bishop', 'knight'].includes(others[0].type));
+}

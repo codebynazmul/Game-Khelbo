@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAllLegalMoves, getLegalMovesForPiece, isKingInCheck } from './chessRules.js';
+import { getAllLegalMoves, getLegalMovesForPiece, isInsufficientMaterial, isKingInCheck } from './chessRules.js';
 
 const TYPES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
@@ -93,4 +93,14 @@ test('en passant takes a pawn that just moved two squares, and only then', () =>
   board[3][0] = null;
   delete board[3][3].enPassant;
   assert.deepEqual(board, before);
+});
+
+test('kings alone, or with one bishop or knight, cannot win', () => {
+  const empty = '........';
+  const withRow4 = (row4) => parse(['....k...', empty, empty, empty, row4, empty, empty, '....K...']);
+  assert.equal(isInsufficientMaterial(withRow4(empty)), true);
+  assert.equal(isInsufficientMaterial(withRow4('...n....')), true);
+  assert.equal(isInsufficientMaterial(withRow4('...B....')), true);
+  assert.equal(isInsufficientMaterial(withRow4('...P....')), false);
+  assert.equal(isInsufficientMaterial(withRow4('...Nn...')), false);
 });
