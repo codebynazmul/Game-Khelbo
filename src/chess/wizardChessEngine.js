@@ -1432,9 +1432,7 @@ export function initWizardChess() {
   let capturedByWhite = 0;
   let capturedByBlack = 0;
 
-  let gameMode = 'single';
   let playerColor = 'w';
-  const aiAutoPlay = true;
   let aiTimer = null;
 
   const cameraTelemetry = {
@@ -1774,7 +1772,7 @@ export function initWizardChess() {
   // =========================================================================
   // Smooth Attack Camera & Move Execution Choreography
   // =========================================================================
-  function executeChessMove(fromR, fromC, toR, toC, options = {}) {
+  function executeChessMove(fromR, fromC, toR, toC) {
     const piece = boardState[fromR]?.[fromC];
     if (!piece || isAnimatingMove || gameOver) return false;
     if (piece.color !== currentTurn) return false;
@@ -1784,11 +1782,9 @@ export function initWizardChess() {
       return false;
     }
 
-    if (!options.fromRemote) {
-      const legalForPiece = getLegalMovesForPiece(fromR, fromC, boardState);
-      if (!legalForPiece.some((m) => m.r === toR && m.c === toC)) {
-        return false;
-      }
+    const legalForPiece = getLegalMovesForPiece(fromR, fromC, boardState);
+    if (!legalForPiece.some((m) => m.r === toR && m.c === toC)) {
+      return false;
     }
 
     const captured = targetOnDest;
@@ -2373,7 +2369,6 @@ export function initWizardChess() {
       aiTimer = null;
     }
     if (gameOver || isAnimatingMove) return;
-    if (gameMode !== 'single' || !aiAutoPlay) return;
 
     const aiColor = playerColor === 'w' ? 'b' : 'w';
     if (currentTurn === aiColor) {
@@ -2381,7 +2376,6 @@ export function initWizardChess() {
         aiTimer = null;
         if (
           document.body.dataset.activeGame === 'wizard-chess' &&
-          gameMode === 'single' &&
           currentTurn === aiColor &&
           !isAnimatingMove &&
           !gameOver
@@ -2708,7 +2702,7 @@ export function initWizardChess() {
     } else {
       const turnLabel = currentTurn === 'w' ? 'White to Move' : 'Black to Move';
       const aiColor = playerColor === 'w' ? 'b' : 'w';
-      const isAiTurn = gameMode === 'single' && currentTurn === aiColor;
+      const isAiTurn = currentTurn === aiColor;
       if (inCheck) {
         if (turnText) turnText.textContent = `${turnLabel} (Check!)`;
         soundEngine.playCheckAlertSound();
@@ -2753,7 +2747,7 @@ export function initWizardChess() {
     const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moveDist > 6) return;
     if (isAnimatingMove || gameOver) return;
-    if (gameMode === 'single' && currentTurn !== playerColor && aiTimer !== null) return;
+    if (currentTurn !== playerColor && aiTimer !== null) return;
 
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
