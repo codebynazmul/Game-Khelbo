@@ -2397,8 +2397,9 @@ export function initWizardChess() {
   // =========================================================================
   const chessStageEl = document.getElementById('wizard-chess-stage');
 
+  // The CSS hides the HUD from body.cinematic-ui-hidden, and main.js clears it on leaving.
   function toggleUI(forceHidden) {
-    const targetEl = chessStageEl || document.body;
+    const targetEl = document.body;
     const shouldHide =
       typeof forceHidden === 'boolean'
         ? forceHidden
@@ -3143,6 +3144,7 @@ export function initWizardChess() {
   window.__wizardChessControl = {
     onEnterGame: () => {
       isChessStagePaused = false;
+      toggleUI(false); // main.js showed the HUD again, so reset the button label
       clock.getDelta();
       window.dispatchEvent(new Event('resize'));
       renderer.shadowMap.needsUpdate = true;
