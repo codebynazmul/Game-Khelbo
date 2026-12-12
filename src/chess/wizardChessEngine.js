@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import {
   getAllLegalMoves,
+  isInsufficientMaterial,
   getLegalMovesForPiece,
   getPseudoMovesForPiece,
   isKingInCheck
@@ -1432,9 +1433,7 @@ export function initWizardChess() {
   let capturedByWhite = 0;
   let capturedByBlack = 0;
 
-  let gameMode = 'single';
   let playerColor = 'w';
-  const aiAutoPlay = true;
   let aiTimer = null;
 
   const cameraTelemetry = {
@@ -1774,7 +1773,7 @@ export function initWizardChess() {
   // =========================================================================
   // Smooth Attack Camera & Move Execution Choreography
   // =========================================================================
-  function executeChessMove(fromR, fromC, toR, toC, options = {}) {
+  function executeChessMove(fromR, fromC, toR, toC) {
     const piece = boardState[fromR]?.[fromC];
     if (!piece || isAnimatingMove || gameOver) return false;
     if (piece.color !== currentTurn) return false;
@@ -1784,12 +1783,10 @@ export function initWizardChess() {
       return false;
     }
 
-    if (!options.fromRemote) {
-      const legalForPiece = getLegalMovesForPiece(fromR, fromC, boardState);
-      if (!legalForPiece.some((m) => m.r === toR && m.c === toC)) {
-        return false;
-      }
-    }
+    const legalMove = getLegalMovesForPiece(fromR, fromC, boardState).find((m) => m.r === toR && m.c === toC);
+    if (!legalMove) return false;
+    // shortcut: en passant removes the passed pawn when the move lands, without the duel animation; give it one if players miss it.
+    const passedPawn = legalMove.enPassant ? boardState[fromR][toC] : null;
 
     const captured = targetOnDest;
     const isCapture = Boolean(captured);
@@ -2097,6 +2094,20 @@ export function initWizardChess() {
       piece.r = toR;
       piece.c = toC;
       piece.hasMoved = true;
+      // Only a pawn that has just moved two squares can be taken en passant.
+      for (const row of boardState) for (const p of row) if (p) p.enPassant = false;
+      piece.enPassant = piece.type === 'pawn' && Math.abs(toR - fromR) === 2;
+
+      if (passedPawn) {
+        boardState[fromR][toC] = null;
+        if (passedPawn.mesh) {
+          spawnStoneShatter(passedPawn.mesh.position.clone(), passedPawn.color);
+          scene.remove(passedPawn.mesh);
+        }
+        soundEngine.playStoneShatterSound('pawn');
+        if (piece.color === 'w') capturedByWhite += 1;
+        else capturedByBlack += 1;
+      }
 
       if (isCastling && castleRook) {
         boardState[fromR][castleRookFromC] = null;
@@ -2373,7 +2384,6 @@ export function initWizardChess() {
       aiTimer = null;
     }
     if (gameOver || isAnimatingMove) return;
-    if (gameMode !== 'single' || !aiAutoPlay) return;
 
     const aiColor = playerColor === 'w' ? 'b' : 'w';
     if (currentTurn === aiColor) {
@@ -2381,7 +2391,6 @@ export function initWizardChess() {
         aiTimer = null;
         if (
           document.body.dataset.activeGame === 'wizard-chess' &&
-          gameMode === 'single' &&
           currentTurn === aiColor &&
           !isAnimatingMove &&
           !gameOver
@@ -2395,10 +2404,10 @@ export function initWizardChess() {
   // =========================================================================
   // Feature 1: Toggle On-Screen UI Off/On for Clean Cinematic View
   // =========================================================================
-  const chessStageEl = document.getElementById('wizard-chess-stage');
 
+  // The CSS hides the HUD from body.cinematic-ui-hidden, and main.js clears it on leaving.
   function toggleUI(forceHidden) {
-    const targetEl = chessStageEl || document.body;
+    const targetEl = document.body;
     const shouldHide =
       typeof forceHidden === 'boolean'
         ? forceHidden
@@ -2705,10 +2714,14 @@ export function initWizardChess() {
           soundEngine.playDrawSound();
         }
       }
+    } else if (isInsufficientMaterial(boardState)) {
+      if (turnText) turnText.textContent = 'Draw — Not Enough Pieces to Win';
+      if (!gameOver) soundEngine.playDrawSound();
+      gameOver = true;
     } else {
       const turnLabel = currentTurn === 'w' ? 'White to Move' : 'Black to Move';
       const aiColor = playerColor === 'w' ? 'b' : 'w';
-      const isAiTurn = gameMode === 'single' && currentTurn === aiColor;
+      const isAiTurn = currentTurn === aiColor;
       if (inCheck) {
         if (turnText) turnText.textContent = `${turnLabel} (Check!)`;
         soundEngine.playCheckAlertSound();
@@ -2753,7 +2766,7 @@ export function initWizardChess() {
     const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moveDist > 6) return;
     if (isAnimatingMove || gameOver) return;
-    if (gameMode === 'single' && currentTurn !== playerColor && aiTimer !== null) return;
+    if (currentTurn !== playerColor && aiTimer !== null) return;
 
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -2917,28 +2930,6 @@ export function initWizardChess() {
     const overlay = document.getElementById('checkmate-overlay');
     if (overlay) overlay.classList.remove('visible');
     checkmateState.bannerVisible = false;
-  });
-
-  // Mobile Bottom Sheet Controls Toggle
-  const btnMobileControls = document.getElementById('btn-mobile-controls');
-  const btnMobileSheetClose = document.getElementById('btn-mobile-sheet-close');
-  const mobileSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
-  const btnMobileShowUi = document.getElementById('btn-mobile-show-ui');
-
-  function setMobileControlsOpen(open) {
-    const targetEl = chessStageEl || document.body;
-    targetEl.classList.toggle('mobile-controls-open', Boolean(open));
-  }
-
-  btnMobileControls?.addEventListener('click', () => {
-    const targetEl = chessStageEl || document.body;
-    setMobileControlsOpen(!targetEl.classList.contains('mobile-controls-open'));
-  });
-  btnMobileSheetClose?.addEventListener('click', () => setMobileControlsOpen(false));
-  mobileSheetBackdrop?.addEventListener('click', () => setMobileControlsOpen(false));
-  btnMobileShowUi?.addEventListener('click', () => {
-    toggleUI(false);
-    setMobileControlsOpen(false);
   });
 
   // =========================================================================
@@ -3143,6 +3134,7 @@ export function initWizardChess() {
   window.__wizardChessControl = {
     onEnterGame: () => {
       isChessStagePaused = false;
+      toggleUI(false); // main.js showed the HUD again, so reset the button label
       clock.getDelta();
       window.dispatchEvent(new Event('resize'));
       renderer.shadowMap.needsUpdate = true;

@@ -689,10 +689,7 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       const clickedPlayerId = hits[0].object.userData?.playerId;
       if (typeof clickedPlayerId !== 'number') return;
 
-      const activePeekPlayerId =
-        mState.mode === 'PASS_AND_PLAY' ? mState.activePassPlayerIndex : 0;
-
-      if (mState.phase === RoundPhase.PEEKING && clickedPlayerId === activePeekPlayerId) {
+      if (mState.phase === RoundPhase.PEEKING && clickedPlayerId === 0) {
         stateRef.current.onToggleHoldPeekFrom3D(true);
       } else if (
         mState.phase === RoundPhase.POLICE_GUESS &&
@@ -791,8 +788,7 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       _currentLookAt.lerp(_targetLookAt, dampFactor);
       camera.lookAt(_currentLookAt);
 
-      const activePeekPlayerId =
-        curMatch.mode === 'PASS_AND_PLAY' ? curMatch.activePassPlayerIndex : 0;
+      const activePeekPlayerId = 0; // the player always sits at seat 0
 
       for (let pid = 0; pid < 4; pid++) {
         const role = curMatch.currentRoles[pid] ?? Role.BABU;

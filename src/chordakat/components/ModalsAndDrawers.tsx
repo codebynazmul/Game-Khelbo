@@ -152,7 +152,6 @@ export const InGameRenameModal: React.FC<{
 
 export const SetupModal: React.FC<{
   lang: Language;
-  initialMode: GameMode;
   settings: AppSettings;
   players: PlayerConfig[];
   onClose: () => void;

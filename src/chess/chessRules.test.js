@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAllLegalMoves, getLegalMovesForPiece, isKingInCheck } from './chessRules.js';
+import { getAllLegalMoves, getLegalMovesForPiece, isInsufficientMaterial, isKingInCheck } from './chessRules.js';
 
 const TYPES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
@@ -71,4 +71,36 @@ test('stalemate has no legal moves and no check', () => {
   const board = parse(['k.......', empty, '.Q......', empty, empty, empty, empty, '.......K']);
   assert.equal(isKingInCheck('b', board), false);
   assert.deepEqual(getAllLegalMoves('b', board), []);
+});
+
+test('en passant takes a pawn that just moved two squares, and only then', () => {
+  const empty = '........';
+  const board = parse(['....k...', empty, empty, '...pP...', empty, empty, empty, '....K...']);
+  const before = structuredClone(board);
+  const targets = () => getLegalMovesForPiece(3, 4, board).filter((m) => m.enPassant);
+
+  assert.deepEqual(targets(), [], 'not without a double step');
+  board[3][3].enPassant = true;
+  assert.deepEqual(targets(), [{ r: 2, c: 3, capture: true, enPassant: true }]);
+
+  // Taking would open the row to the rook, so it is not allowed.
+  board[3][0] = { type: 'rook', color: 'b', hasMoved: true };
+  board[3][7] = board[7][4];
+  board[7][4] = null;
+  assert.deepEqual(targets(), []);
+  board[7][4] = board[3][7];
+  board[3][7] = null;
+  board[3][0] = null;
+  delete board[3][3].enPassant;
+  assert.deepEqual(board, before);
+});
+
+test('kings alone, or with one bishop or knight, cannot win', () => {
+  const empty = '........';
+  const withRow4 = (row4) => parse(['....k...', empty, empty, empty, row4, empty, empty, '....K...']);
+  assert.equal(isInsufficientMaterial(withRow4(empty)), true);
+  assert.equal(isInsufficientMaterial(withRow4('...n....')), true);
+  assert.equal(isInsufficientMaterial(withRow4('...B....')), true);
+  assert.equal(isInsufficientMaterial(withRow4('...P....')), false);
+  assert.equal(isInsufficientMaterial(withRow4('...Nn...')), false);
 });

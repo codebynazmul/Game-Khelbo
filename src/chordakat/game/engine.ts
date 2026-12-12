@@ -16,8 +16,8 @@ export enum RoundPhase {
 
 export enum GameMode {
   VS_BOTS = 'VS_BOTS',
+  // These two only label old history records; such matches can no longer be started.
   PASS_AND_PLAY = 'PASS_AND_PLAY',
-  // Only labels old history records; online matches can no longer be started.
   ONLINE_MULTIPLAYER = 'ONLINE_MULTIPLAYER',
 }
 
@@ -68,7 +68,6 @@ export interface MatchState {
   phase: RoundPhase;
   currentRoles: Record<number, Role>;
   peekedPlayers: number[];
-  activePassPlayerIndex: number;
   babuPlayerId: number;
   policePlayerId: number;
   suspectPlayerIds: number[];
@@ -195,7 +194,6 @@ export function createNewMatch(options: {
     phase: RoundPhase.PEEKING,
     currentRoles,
     peekedPlayers: botPeeked,
-    activePassPlayerIndex: 0,
     babuPlayerId: setup.babuPlayerId,
     policePlayerId: setup.policePlayerId,
     suspectPlayerIds: setup.suspectPlayerIds,
@@ -249,7 +247,6 @@ export function confirmPlayerPeeked(state: MatchState, playerId: number): MatchS
   return {
     ...state,
     peekedPlayers: nextPeeked,
-    activePassPlayerIndex: Math.min(3, state.activePassPlayerIndex + 1),
   };
 }
 
@@ -341,7 +338,6 @@ export function advanceFromScoreboard(state: MatchState): MatchState {
     phase: RoundPhase.PEEKING,
     currentRoles: nextRoles,
     peekedPlayers: botPeeked,
-    activePassPlayerIndex: 0,
     babuPlayerId: setup.babuPlayerId,
     policePlayerId: setup.policePlayerId,
     suspectPlayerIds: setup.suspectPlayerIds,

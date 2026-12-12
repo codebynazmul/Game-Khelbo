@@ -150,10 +150,7 @@ export const Canvas25DTabletop: React.FC<Canvas25DTabletopProps> = ({
       const hitPid = findHitPlayer(e.clientX, e.clientY);
       if (hitPid === null) return;
 
-      const activePeekPid =
-        mState.mode === 'PASS_AND_PLAY' ? mState.activePassPlayerIndex : myPid;
-
-      if (mState.phase === RoundPhase.PEEKING && hitPid === activePeekPid) {
+      if (mState.phase === RoundPhase.PEEKING && hitPid === myPid) {
         stateRef.current.onToggleHoldPeekFromCanvas(true);
       } else if (
         mState.phase === RoundPhase.POLICE_GUESS &&
@@ -536,8 +533,7 @@ export const Canvas25DTabletop: React.FC<Canvas25DTabletopProps> = ({
         },
       };
 
-      const activePeekPid =
-        curMatch.mode === 'PASS_AND_PLAY' ? curMatch.activePassPlayerIndex : curMyPid;
+      const activePeekPid = curMyPid;
 
       for (let pid = 0; pid < 4; pid++) {
         const role = curMatch.currentRoles[pid] ?? Role.BABU;
