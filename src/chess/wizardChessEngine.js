@@ -2395,7 +2395,6 @@ export function initWizardChess() {
   // =========================================================================
   // Feature 1: Toggle On-Screen UI Off/On for Clean Cinematic View
   // =========================================================================
-  const chessStageEl = document.getElementById('wizard-chess-stage');
 
   // The CSS hides the HUD from body.cinematic-ui-hidden, and main.js clears it on leaving.
   function toggleUI(forceHidden) {
@@ -2918,28 +2917,6 @@ export function initWizardChess() {
     const overlay = document.getElementById('checkmate-overlay');
     if (overlay) overlay.classList.remove('visible');
     checkmateState.bannerVisible = false;
-  });
-
-  // Mobile Bottom Sheet Controls Toggle
-  const btnMobileControls = document.getElementById('btn-mobile-controls');
-  const btnMobileSheetClose = document.getElementById('btn-mobile-sheet-close');
-  const mobileSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
-  const btnMobileShowUi = document.getElementById('btn-mobile-show-ui');
-
-  function setMobileControlsOpen(open) {
-    const targetEl = chessStageEl || document.body;
-    targetEl.classList.toggle('mobile-controls-open', Boolean(open));
-  }
-
-  btnMobileControls?.addEventListener('click', () => {
-    const targetEl = chessStageEl || document.body;
-    setMobileControlsOpen(!targetEl.classList.contains('mobile-controls-open'));
-  });
-  btnMobileSheetClose?.addEventListener('click', () => setMobileControlsOpen(false));
-  mobileSheetBackdrop?.addEventListener('click', () => setMobileControlsOpen(false));
-  btnMobileShowUi?.addEventListener('click', () => {
-    toggleUI(false);
-    setMobileControlsOpen(false);
   });
 
   // =========================================================================

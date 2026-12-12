@@ -179,15 +179,8 @@ function setupWizardChessMobileSheet() {
     }
   });
   if (btnMobileShowUI) {
-    btnMobileShowUI.addEventListener('click', () => {
-      if (window.wizardChess && typeof window.wizardChess.toggleUI === 'function') {
-        window.wizardChess.toggleUI(false);
-      } else {
-        document.body.classList.remove('cinematic-ui-hidden');
-        const btnHide = document.getElementById('btn-hide-ui');
-        if (btnHide) btnHide.textContent = 'Hide UI [H]';
-      }
-    });
+    // The button only shows once chess has started, so toggleUI exists.
+    btnMobileShowUI.addEventListener('click', () => window.wizardChess?.toggleUI(false));
   }
 }
 
