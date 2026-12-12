@@ -2762,8 +2762,7 @@ export async function initDeskRacer() {
   }
 
   function animate() {
-    // The first frame always runs because it sets up __deskRacerControl.
-    if (window.__deskRacerControl && document.body.dataset.activeGame !== 'desk-racer') {
+    if (document.body.dataset.activeGame !== 'desk-racer') {
       clock.getDelta();
       requestAnimationFrame(animate);
       return;
@@ -2942,29 +2941,29 @@ export async function initDeskRacer() {
       textures: renderer.info.memory.textures,
     };
 
-    // Expose pause/resume and audio hook so returning to the GAME KHELBO homepage cleanly pauses the race
-    window.__deskRacerControl = {
-      onEnterGame: (preselectedMode) => {
-        window.dispatchEvent(new Event('resize'));
-        if (preselectedMode === 'multiplayer' || preselectedMode === 'single') {
-          selectGameMode(preselectedMode);
-        }
-        showWelcomeDialog();
-      },
-      onExitToHome: () => {
-        setGamePaused(true);
-        if (elPauseOverlay) {
-          elPauseOverlay.classList.add('hidden');
-        }
-        if (audioSynth.setEnabled && audioSynth.isEnabled?.()) {
-          const on = audioSynth.setEnabled(false);
-          updateAudioButtonUI(on);
-        }
-      },
-    };
-
     requestAnimationFrame(animate);
   }
+
+  // Expose pause/resume and audio hook so returning to the GAME KHELBO homepage cleanly pauses the race
+  window.__deskRacerControl = {
+    onEnterGame: (preselectedMode) => {
+      window.dispatchEvent(new Event('resize'));
+      if (preselectedMode === 'multiplayer' || preselectedMode === 'single') {
+        selectGameMode(preselectedMode);
+      }
+      showWelcomeDialog();
+    },
+    onExitToHome: () => {
+      setGamePaused(true);
+      if (elPauseOverlay) {
+        elPauseOverlay.classList.add('hidden');
+      }
+      if (audioSynth.setEnabled && audioSynth.isEnabled?.()) {
+        const on = audioSynth.setEnabled(false);
+        updateAudioButtonUI(on);
+      }
+    },
+  };
 
   animate();
 }
