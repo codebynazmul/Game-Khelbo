@@ -1759,7 +1759,8 @@ function solution(board, prefix, maxStates=Infinity) {
   const paths=expertPaths.get(board.tiles);
   if(paths){
     const path=paths.find(route=>prefix.every((cell,i)=>route[i]===cell));
-    return path ? path.slice(prefix.length-1) : null;
+    if(path) return path.slice(prefix.length-1);
+    maxStates=Math.min(maxStates,4000);
   }
   const last = prefix.at(-1);
   const visited = prefix.reduce((mask,i)=>mask|(1n<<BigInt(i)),0n);
@@ -2556,7 +2557,10 @@ document.addEventListener("click",event=>{
     const path=solution(puzzle,route);
     hint=path?.[1]??-1; refresh();
     playEffect(path?"hint":"invalid");
-    updateStatus(path?"Try the outlined tile in row "+(Math.floor(hint/puzzle.n)+1)+", column "+(hint%puzzle.n+1)+".":"This route is stuck. Undo a move or restart.",!path);
+    const stuckMsg=expertPaths.has(puzzle.tiles)
+      ? "Off the shortest trail. Undo a step for a hint."
+      : "This route is stuck. Undo a move or restart.";
+    updateStatus(path?"Try the outlined tile in row "+(Math.floor(hint/puzzle.n)+1)+", column "+(hint%puzzle.n+1)+".":stuckMsg,!path);
   }
 });
 main.addEventListener("pointerdown",event=>{
