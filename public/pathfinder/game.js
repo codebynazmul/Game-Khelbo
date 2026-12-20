@@ -2434,7 +2434,6 @@ function move(i) {
   if(route.includes(i)) return reject("You already visited that tile. Retrace your last step or use Undo.",i);
   if(lockedFinish(i)) return reject(`Collect all the ${currentKit().items[0].toLowerCase()} checkpoints before reaching the ${currentKit().items[2].toLowerCase()}.`,i);
   route.push(i); hint=-1;
-  if(i===puzzle.end) return complete();
   if(i===puzzle.end) {
     if(remainingTime()<=0) return expireLevel();
     pauseTimer();
