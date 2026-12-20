@@ -75,7 +75,7 @@ const GAMES = {
   },
   'chor-dakat': {
     link: ['game', 'chordakat'],
-    control: () => undefined,
+    control: () => window.__chorDakatControl,
     load: () => import('./chordakat/ChorDakatApp.tsx'),
     start: ({ mountChorDakatGame }) => {
       const mountRoot = document.getElementById('chor-dakat-react-root');

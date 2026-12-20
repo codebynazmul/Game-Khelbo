@@ -2761,10 +2761,25 @@ export async function initDeskRacer() {
     return bestZ < Infinity ? bestZ : computeExactViewDepth(kartWorldPt);
   }
 
+  let rafId = null;
+
+  function startLoop() {
+    if (rafId !== null) return;
+    clock.getDelta();
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function animate() {
+    rafId = null;
     if (document.body.dataset.activeGame !== 'desk-racer') {
       clock.getDelta();
-      requestAnimationFrame(animate);
       return;
     }
 
@@ -2941,7 +2956,9 @@ export async function initDeskRacer() {
       textures: renderer.info.memory.textures,
     };
 
-    requestAnimationFrame(animate);
+    if (document.body.dataset.activeGame === 'desk-racer') {
+      rafId = requestAnimationFrame(animate);
+    }
   }
 
   // Expose pause/resume and audio hook so returning to the GAME KHELBO homepage cleanly pauses the race
@@ -2952,8 +2969,10 @@ export async function initDeskRacer() {
         selectGameMode(preselectedMode);
       }
       showWelcomeDialog();
+      startLoop();
     },
     onExitToHome: () => {
+      stopLoop();
       setGamePaused(true);
       if (elPauseOverlay) {
         elPauseOverlay.classList.add('hidden');
@@ -2965,5 +2984,5 @@ export async function initDeskRacer() {
     },
   };
 
-  animate();
+  startLoop();
 }

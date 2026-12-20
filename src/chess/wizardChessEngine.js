@@ -3117,14 +3117,31 @@ export function initWizardChess() {
     }
   }
 
+  let rafId = null;
+
+  function startLoop() {
+    if (rafId !== null) return;
+    clock.getDelta();
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function animate() {
-    requestAnimationFrame(animate);
+    rafId = null;
     if (isChessStagePaused || document.body.dataset.activeGame !== 'wizard-chess') return;
     const dt = Math.min(clock.getDelta(), 0.1);
     stepScene(dt || 0.016, true);
+    rafId = requestAnimationFrame(animate);
   }
 
   window.addEventListener('resize', () => {
+    if (isChessStagePaused) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -3135,13 +3152,14 @@ export function initWizardChess() {
     onEnterGame: () => {
       isChessStagePaused = false;
       toggleUI(false); // main.js showed the HUD again, so reset the button label
-      clock.getDelta();
       window.dispatchEvent(new Event('resize'));
       renderer.shadowMap.needsUpdate = true;
       maybeScheduleAIMove();
+      startLoop();
     },
     onExitToHome: () => {
       isChessStagePaused = true;
+      stopLoop();
       activeMoveSound?.stop(false);
       heldCameraKeys.clear();
       if (aiTimer) {
@@ -3165,6 +3183,6 @@ export function initWizardChess() {
   return (async () => {
     await loadAllAssets();
     resetChessBoard(true);
-    animate();
+    startLoop();
   })();
 }

@@ -49,7 +49,13 @@ import {
   VictoryPodiumModal,
 } from './components/ModalsAndDrawers';
 
-export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void }) {
+export function ChorDakatApp({
+  onExitToPortal,
+  isActive = true,
+}: {
+  onExitToPortal: () => void;
+  isActive?: boolean;
+}) {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [history, setHistory] = useState(() => loadMatchHistory());
   const [activeModal, setActiveModal] = useState<ActiveModalType>('none');
@@ -88,6 +94,10 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
     });
     saveSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    if (!isActive) setIsHoldingPeek(false);
+  }, [isActive]);
 
   useEffect(() => {
     if (hasStartedMatch) saveActiveMatchState(matchState);
@@ -180,7 +190,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   // AI Bot Police decision & optional 15s countdown timer
   const botDecisionTimeoutRef = useRef<number | null>(null);
   useEffect(() => {
-    if (shellState !== 'playing' || matchState.phase !== RoundPhase.POLICE_GUESS) {
+    if (!isActive || shellState !== 'playing' || matchState.phase !== RoundPhase.POLICE_GUESS) {
       if (botDecisionTimeoutRef.current !== null) {
         window.clearTimeout(botDecisionTimeoutRef.current);
         botDecisionTimeoutRef.current = null;
@@ -190,12 +200,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
     const policePlayer = matchState.players[matchState.policePlayerId];
     if (policePlayer?.isBot) {
-      const decide = () => {
-        // Wait while the player is on the portal, so they don't miss the reveal.
-        if (document.body.dataset.activeGame !== 'chor-dakat') {
-          botDecisionTimeoutRef.current = window.setTimeout(decide, 500);
-          return;
-        }
+      botDecisionTimeoutRef.current = window.setTimeout(() => {
         const strategy = getBotStrategy(matchState.difficulty);
         const chosenId = strategy.chooseSuspect(
           matchState.policePlayerId,
@@ -205,8 +210,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
           matchState.roundHistory
         );
         handleSelectSuspect(chosenId);
-      };
-      botDecisionTimeoutRef.current = window.setTimeout(decide, 1100);
+      }, 1100);
 
       return () => {
         if (botDecisionTimeoutRef.current !== null) {
@@ -242,6 +246,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
 
     return () => window.clearInterval(intervalId);
   }, [
+    isActive,
     shellState,
     matchState.phase,
     matchState.policePlayerId,
@@ -352,6 +357,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [
+    isActive,
     shellState,
     activeModal,
     canContinue,
@@ -406,7 +412,7 @@ export function ChorDakatApp({ onExitToPortal }: { onExitToPortal: () => void })
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none bg-[#1A0F0A]">
       {/* 1. 2.5D Cartoon Medallion Tabletop OR 3D Three.js Village Mela Tabletop */}
-      {renderMode === '2.5D' ? (
+      {!isActive ? null : renderMode === '2.5D' ? (
         <Canvas25DTabletop
           shellState={shellState}
           matchState={matchState}
@@ -1040,5 +1046,12 @@ export function mountChorDakatGame(containerEl: HTMLElement, onExitToPortal: () 
   if (!chorDakatRoot) {
     chorDakatRoot = createRoot(containerEl);
   }
-  chorDakatRoot.render(<ChorDakatApp onExitToPortal={onExitToPortal} />);
+  const render = (isActive: boolean) => {
+    chorDakatRoot?.render(<ChorDakatApp onExitToPortal={onExitToPortal} isActive={isActive} />);
+  };
+  (window as unknown as { __chorDakatControl?: { onEnterGame: () => void; onExitToHome: () => void } }).__chorDakatControl = {
+    onEnterGame: () => render(true),
+    onExitToHome: () => render(false),
+  };
+  render(true);
 }

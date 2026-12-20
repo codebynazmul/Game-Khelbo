@@ -396,8 +396,14 @@ export function createDeskRacerHybridAudio(options = {}) {
     }
   }
 
+  let suspendTimer = null;
+
   function setEnabled(state) {
     enabled = Boolean(state);
+    if (suspendTimer !== null) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
     if (enabled) {
       initAudio();
       if (ctx && ctx.state === 'suspended') {
@@ -408,6 +414,12 @@ export function createDeskRacerHybridAudio(options = {}) {
       }
     } else if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+      suspendTimer = setTimeout(() => {
+        suspendTimer = null;
+        if (!enabled && ctx && ctx.state === 'running') {
+          ctx.suspend().catch(() => {});
+        }
+      }, 150);
     }
     return enabled;
   }
