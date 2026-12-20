@@ -258,6 +258,7 @@ export function createKartPhysicsController(splineData) {
     railImpactActive: false,
     railHitCooldown: 0.0,
     downforceG: 1.0,
+    totalLength,
     autopilot: false, // Starts 100% in Manual Mode at 0.0 m/s!
     victoryCruise: false, // Celebratory AI cruise after completing 3 laps
     raceClockActive: false, // Starts ticking when F1 5-light countdown turns OFF (or when driving begins)

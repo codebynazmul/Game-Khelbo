@@ -460,8 +460,13 @@ export function createDeskRacerHybridAudio(options = {}) {
     const slope = typeof state.slope === 'number'            ? state.slope :
         state.tangent && typeof state.tangent.y === 'number' ? state.tangent.y :
                                                                0.0;
-    const sPos =
-        typeof state.s === 'number' ? ((state.s % 3.12) + 3.12) % 3.12 : -1.0;
+    const trackLen =
+        typeof state.totalLength === 'number' && state.totalLength > 0
+            ? state.totalLength
+            : 3.6074;
+    const sPos = typeof state.s === 'number'
+        ? ((state.s % trackLen) + trackLen) % trackLen
+        : -1.0;
 
     // Cat Helix (s in [0.42, 1.34]) and Lamp Corkscrew (s in [1.48, 2.48]) curl
     // deceleration profile: Strongest during entry braking & uphill spiral
