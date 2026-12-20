@@ -440,6 +440,7 @@ export function ChorDakatApp({
           tableTheme="night"
           onSelectSuspectFrom3D={handleSelectSuspect}
           onToggleHoldPeekFrom3D={handleSetHoldingPeek}
+          onFallbackTo25D={() => setRenderMode('2.5D')}
         />
       )}
 

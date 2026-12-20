@@ -12,6 +12,7 @@ interface ThreeTabletopCanvasProps {
   tableTheme: 'night' | 'day';
   onSelectSuspectFrom3D: (suspectPlayerId: number) => void;
   onToggleHoldPeekFrom3D: (holding: boolean) => void;
+  onFallbackTo25D?: () => void;
 }
 
 const _targetCamPos = new THREE.Vector3();
@@ -179,6 +180,7 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
   tableTheme,
   onSelectSuspectFrom3D,
   onToggleHoldPeekFrom3D,
+  onFallbackTo25D,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -227,10 +229,17 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
     })();
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch (err) {
+      console.error('Failed to create WebGLRenderer for Chor Dakat 3D:', err);
+      onFallbackTo25D?.();
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
