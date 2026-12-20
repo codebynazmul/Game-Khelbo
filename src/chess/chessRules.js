@@ -175,7 +175,14 @@ export function getAllLegalMoves(color, board) {
       if (p && p.color === color) {
         const moves = getLegalMovesForPiece(r, c, board);
         for (const m of moves) {
-          all.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, capture: m.capture });
+          all.push({
+            fromR: r,
+            fromC: c,
+            toR: m.r,
+            toC: m.c,
+            capture: m.capture,
+            ...(m.enPassant ? { enPassant: true } : {}),
+          });
         }
       }
     }

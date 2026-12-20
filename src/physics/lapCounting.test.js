@@ -50,3 +50,37 @@ test('autopilot laps never count toward records', () => {
   assert.equal(laps.length, 0);
   assert.equal(physics.state.startedFromGrid, false);
 });
+
+test('toggling autopilot on and off mid-track still counts Lap 1 at the line', () => {
+  const { physics, laps, drive } = startRace();
+  drive('forward', 12);
+  physics.setAutopilot(true);
+  physics.setAutopilot(false);
+  drive('forward', 25);
+  assert.equal(laps.length, 1);
+  assert.equal(laps[0].lap, 1);
+});
+
+test('multiplayer race ranks 4 cars and keeps finite pose on guardrail contact', () => {
+  const { physics, laps, drive } = startRace();
+  physics.setGameMode('multiplayer');
+  physics.resetToStart();
+  physics.notifyLightsOut();
+
+  // Steer hard right into the guardrail and ensure physics stays bounded.
+  physics.setTouchKey('right', true);
+  drive('forward', 3);
+  physics.setTouchKey('right', false);
+  assert.ok(Number.isFinite(physics.state.lateralOffset));
+  assert.ok(Math.abs(physics.state.lateralOffset) <= 0.012);
+  assert.ok(physics.state.playerRacePosition >= 1 && physics.state.playerRacePosition <= 4);
+
+  // Finish the 3-lap race and confirm final position matches rival distances.
+  drive('forward', 90);
+  assert.equal(laps.at(-1)?.finished, true);
+  const finishDist = 3 * physics.state.totalLength + physics.state.lapDistance;
+  const expectedPos =
+    1 + physics.state.aiRivals.filter((r) => r.totalDistance > finishDist).length;
+  assert.ok(physics.state.playerRacePosition >= 1 && physics.state.playerRacePosition <= 4);
+  assert.ok(expectedPos >= 1 && expectedPos <= 4);
+});

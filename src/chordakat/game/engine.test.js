@@ -9,11 +9,13 @@ import {
   advanceFromScoreboard,
   confirmPlayerPeeked,
   createNewMatch,
+  getBotStrategy,
   getLeaderboard,
   proceedToPoliceGuess,
   submitPoliceGuess,
 } from './engine.ts';
 import {
+  computeAggregatedStats,
   loadActiveMatchState,
   loadMatchHistory,
   loadSettings,
@@ -129,4 +131,66 @@ test('a saved match in progress resumes, and a damaged one is dropped', (t) => {
 
   saveActiveMatchState({ ...state, suspectPlayerIds: [state.babuPlayerId, state.policePlayerId] });
   assert.equal(loadActiveMatchState(), null);
+});
+
+test('prototype keys and invalid settings fall back, and stats/bots handle edge cases', (t) => {
+  const saved = new Map([
+    [
+      'gamekhelbo_cdpb_settings_v1',
+      JSON.stringify({ language: 'toString', botDifficulty: 'IMPOSSIBLE', defaultRounds: 99 }),
+    ],
+  ]);
+  globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null };
+  t.after(() => delete globalThis.localStorage);
+
+  const settings = loadSettings();
+  assert.equal(settings.language, 'en');
+  assert.equal(settings.botDifficulty, BotDifficulty.MEDIUM);
+  assert.equal(settings.defaultRounds, 5);
+
+  const stats = computeAggregatedStats([
+    {
+      id: 'm1',
+      timestamp: 1,
+      mode: GameMode.VS_BOTS,
+      totalRounds: 3,
+      winnerName: 'Player 1',
+      winnerScore: 2800,
+      humanPlayerScore: 2800,
+      humanWon: true,
+      humanRoleCounts: { [Role.BABU]: 2, [Role.POLICE]: 1, [Role.DAKAT]: 0, [Role.CHOR]: 0 },
+    },
+    {
+      id: 'm2',
+      timestamp: 2,
+      mode: GameMode.VS_BOTS,
+      totalRounds: 3,
+      winnerName: 'Karim',
+      winnerScore: 2500,
+      humanPlayerScore: 1500,
+      humanWon: false,
+      humanRoleCounts: { [Role.BABU]: 1, [Role.POLICE]: 0, [Role.DAKAT]: 1, [Role.CHOR]: 1 },
+    },
+  ]);
+  assert.equal(stats.totalGames, 2);
+  assert.equal(stats.winRatePercent, 50);
+  assert.equal(stats.bestScore, 2800);
+  assert.equal(stats.mostPlayedRole, Role.BABU);
+
+  const match = createNewMatch({
+    mode: GameMode.VS_BOTS,
+    difficulty: BotDifficulty.HARD,
+    totalRounds: 3,
+    timerEnabled: false,
+  });
+  for (const diff of [BotDifficulty.EASY, BotDifficulty.MEDIUM, BotDifficulty.HARD]) {
+    const pick = getBotStrategy(diff).chooseSuspect(
+      match.policePlayerId,
+      match.suspectPlayerIds,
+      match.currentRoles,
+      match.behavioralTells,
+      match.roundHistory
+    );
+    assert.ok(match.suspectPlayerIds.includes(pick));
+  }
 });

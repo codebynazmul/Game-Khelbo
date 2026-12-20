@@ -50,57 +50,6 @@ export function createOakWoodTextures() {
   return { colorTex, bumpTex };
 }
 
-export function createAsphaltRoadTexture() {
-  const w = 256;
-  const h = 1024;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  // Dark slate micro-asphalt base
-  ctx.fillStyle = '#1e2128';
-  ctx.fillRect(0, 0, w, h);
-
-  // Darker rubberized racing groove in center 45% of width
-  const grooveGrad = ctx.createLinearGradient(0, 0, w, 0);
-  grooveGrad.addColorStop(0.0, 'rgba(42, 46, 56, 0.5)');
-  grooveGrad.addColorStop(0.25, 'rgba(20, 22, 28, 0.7)');
-  grooveGrad.addColorStop(0.5, 'rgba(14, 16, 21, 0.85)');
-  grooveGrad.addColorStop(0.75, 'rgba(20, 22, 28, 0.7)');
-  grooveGrad.addColorStop(1.0, 'rgba(42, 46, 56, 0.5)');
-  ctx.fillStyle = grooveGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Fine aggregate speckle
-  for (let i = 0; i < 6500; i++) {
-    const x = (i * 73) % w;
-    const y = (i * 199) % h;
-    const v = 24 + (i % 34);
-    ctx.fillStyle = `rgb(${v}, ${v + 2}, ${v + 5})`;
-    ctx.fillRect(x, y, 2, 2);
-  }
-
-  // Warm yellow racing edge lines on left and right margins
-  ctx.fillStyle = '#f5a623';
-  ctx.fillRect(12, 0, 5, h);
-  ctx.fillRect(w - 17, 0, 5, h);
-
-  // Crisp dashed white centerline
-  ctx.fillStyle = 'rgba(240, 245, 255, 0.78)';
-  for (let y = 0; y < h; y += 64) {
-    ctx.fillRect(w / 2 - 2, y + 8, 4, 34);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 56);
-  tex.anisotropy = 8;
-  return tex;
-}
-
 export function createMonitorScreenTexture() {
   const w = 1024;
   const h = 576;

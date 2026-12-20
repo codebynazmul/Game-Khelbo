@@ -258,6 +258,7 @@ export function createKartPhysicsController(splineData) {
     railImpactActive: false,
     railHitCooldown: 0.0,
     downforceG: 1.0,
+    totalLength,
     autopilot: false, // Starts 100% in Manual Mode at 0.0 m/s!
     victoryCruise: false, // Celebratory AI cruise after completing 3 laps
     raceClockActive: false, // Starts ticking when F1 5-light countdown turns OFF (or when driving begins)
@@ -551,6 +552,18 @@ export function createKartPhysicsController(splineData) {
       state.railHitCooldown = 0.0;
       if (state.speed < 0.10) {
         state.speed = 0.187;
+      }
+    } else if (changed) {
+      const fwdFromStart = ((state.s - startFinishArc) % totalLength + totalLength) % totalLength;
+      if (fwdFromStart > totalLength * 0.95) {
+        state.lapDistance = fwdFromStart - totalLength;
+        state.lapCheckpointsMask = 0;
+      } else {
+        state.lapDistance = fwdFromStart;
+        state.lapCheckpointsMask =
+          (fwdFromStart >= totalLength * 0.20 ? 1 : 0) |
+          (fwdFromStart >= totalLength * 0.45 ? 2 : 0) |
+          (fwdFromStart >= totalLength * 0.70 ? 4 : 0);
       }
     }
     if (changed && onModeChangeCallback) {
@@ -1472,6 +1485,11 @@ export function createKartPhysicsController(splineData) {
             state.raceClockActive = false;
             state.victoryCruise = false;
             state.boostActive = 0.0;
+            if (state.gameMode === 'multiplayer') {
+              const finishDist = 3 * totalLength + state.lapDistance;
+              state.playerRacePosition =
+                1 + state.aiRivals.filter((r) => r.totalDistance > finishDist).length;
+            }
             if (onLapCompleteCallback) {
               onLapCompleteCallback(
                 state.lastLapTime,
@@ -1564,7 +1582,8 @@ export function createKartPhysicsController(splineData) {
     // 5. MULTIPLAYER 3 AUTOPILOT RIVAL CARS & LIVE 4-CAR RACE POSITION
     // -------------------------------------------------------------------------
     if (state.gameMode === 'multiplayer') {
-      const playerTotalDist = (state.lapCount - 1) * totalLength + state.lapDistance;
+      const playerTotalDist =
+        (state.raceFinished ? 3 : state.lapCount - 1) * totalLength + state.lapDistance;
       const aiActive =
         !state.countdownLocked &&
         (state.raceClockActive || state.autopilot || Math.abs(state.speed) > 0.003);

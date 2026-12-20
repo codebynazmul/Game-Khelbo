@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-import {
-  createAsphaltRoadTexture,
-  createCheckeredGantryTexture,
-} from './ProceduralTextures.js';
+import { createCheckeredGantryTexture } from './ProceduralTextures.js';
 
 let cachedSplineSamples = null;
 let cachedV4TrackTextures = null;
@@ -1477,54 +1474,12 @@ export function buildCoasterTrack(splineData) {
     underTrackLedGroup.visible = intensity > 0.005;
   }
 
-  // -------------------------------------------------------------------------
-  // 7. 3D FRENET-SERRET & SPLINE DEBUG OVERLAY GROUP (Toggled via HUD Tweaker)
-  // -------------------------------------------------------------------------
-  const debugGroup = new THREE.Group();
-  debugGroup.name = 'SplineDebugOverlay';
-  debugGroup.visible = false;
-
-  const centerLinePoints = samples.map((s) => new THREE.Vector3(...s.position).add(new THREE.Vector3(0, 0.002, 0)));
-  centerLinePoints.push(centerLinePoints[0].clone());
-  const centerLineGeo = new THREE.BufferGeometry().setFromPoints(centerLinePoints);
-  const centerLineMesh = new THREE.Line(
-    centerLineGeo,
-    new THREE.LineBasicMaterial({ color: 0x4cc2ff })
-  );
-  debugGroup.add(centerLineMesh);
-
-  // Tangent (Red), Normal (Green), Right (Blue) axes every 12 samples
-  for (let i = 0; i < N; i += 12) {
-    const s = samples[i];
-    const origin = new THREE.Vector3(...s.position).add(new THREE.Vector3(0, 0.0015, 0));
-    const tVec = new THREE.Vector3(...s.tangent).multiplyScalar(0.014);
-    const nVec = new THREE.Vector3(...s.normal).multiplyScalar(0.012);
-    const rVec = new THREE.Vector3(...s.right).multiplyScalar(0.011);
-
-    debugGroup.add(
-      new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([origin, origin.clone().add(tVec)]),
-        new THREE.LineBasicMaterial({ color: 0xff3b30 })
-      ),
-      new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([origin, origin.clone().add(nVec)]),
-        new THREE.LineBasicMaterial({ color: 0x32d74b })
-      ),
-      new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([origin, origin.clone().add(rVec)]),
-        new THREE.LineBasicMaterial({ color: 0x1e6bff })
-      )
-    );
-  }
-  trackGroup.add(debugGroup);
-
   return {
     trackGroup,
     underTrackLedGroup,
     updateUnderTrackLed,
     setF1StartLights,
     roadGeo,
-    debugGroup,
     calibrateTrackCoasterGlb,
   };
 }

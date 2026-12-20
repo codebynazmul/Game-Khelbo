@@ -42,6 +42,10 @@ async function bootGame(game, load, start) {
       return;
     }
     await start(gameModule);
+    // The player left while the game was initializing; pause it immediately.
+    if (document.body.dataset.activeGame !== game) {
+      GAMES[game].control()?.onExitToHome();
+    }
   } catch (err) {
     loadingPanel.remove();
     console.error(`Failed to start ${game}:`, err);
@@ -62,6 +66,7 @@ const GAMES = {
     load: () => import('./deskRacer.js'),
     start: async ({ initDeskRacer }) => {
       await initDeskRacer();
+      if (document.body.dataset.activeGame !== 'desk-racer') return;
       if (window.__deskRacerControl && deskRacerMode) {
         window.__deskRacerControl.onEnterGame(deskRacerMode);
       }
@@ -75,7 +80,7 @@ const GAMES = {
   },
   'chor-dakat': {
     link: ['game', 'chordakat'],
-    control: () => undefined,
+    control: () => window.__chorDakatControl,
     load: () => import('./chordakat/ChorDakatApp.tsx'),
     start: ({ mountChorDakatGame }) => {
       const mountRoot = document.getElementById('chor-dakat-react-root');

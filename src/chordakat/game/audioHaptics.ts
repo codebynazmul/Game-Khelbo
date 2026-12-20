@@ -143,14 +143,6 @@ class AudioHapticsController {
       osc.stop(now + idx * 0.11 + 0.36);
     });
   }
-
-  startBackgroundMusic() {
-    // Optional ambient loop stub
-  }
-
-  stopBackgroundMusic() {
-    // Stop ambient loop if active
-  }
 }
 
 export const audioHaptics = new AudioHapticsController();

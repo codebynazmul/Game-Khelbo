@@ -40,45 +40,6 @@ const ONESHOT_STEM_FILES = {
 };
 
 /**
- * Piecewise adjacent equal-power crossfade with dominant single-stem plateaus.
- * Keeps each single-mic studio stem 100% solo across its core RPM band and only
- * crossfades across narrow transition windows so two stems never smear
- * together! Canonical anchors: Idle=75 Hz, Cruise=122 Hz, Flatout=204 Hz,
- * Boost=268 Hz.
- * @param {number} f0
- * @return {{wIdle: number, wCruise: number, wFlatout: number, wBoost: number}}
- */
-function computeCrispRegimeWeights(f0) {
-  let wIdle = 0.0;
-  let wCruise = 0.0;
-  let wFlatout = 0.0;
-  let wBoost = 0.0;
-
-  if (f0 <= 86.0) {
-    wIdle = 1.0;
-  } else if (f0 < 108.0) {
-    const u = (f0 - 86.0) / (108.0 - 86.0);
-    wIdle = Math.cos(0.5 * Math.PI * u);
-    wCruise = Math.sin(0.5 * Math.PI * u);
-  } else if (f0 <= 146.0) {
-    wCruise = 1.0;
-  } else if (f0 < 178.0) {
-    const u = (f0 - 146.0) / (178.0 - 146.0);
-    wCruise = Math.cos(0.5 * Math.PI * u);
-    wFlatout = Math.sin(0.5 * Math.PI * u);
-  } else if (f0 <= 222.0) {
-    wFlatout = 1.0;
-  } else if (f0 < 252.0) {
-    const u = (f0 - 222.0) / (252.0 - 222.0);
-    wFlatout = Math.cos(0.5 * Math.PI * u);
-    wBoost = Math.sin(0.5 * Math.PI * u);
-  } else {
-    wBoost = 1.0;
-  }
-  return {wIdle, wCruise, wFlatout, wBoost};
-}
-
-/**
  * Creates the hybrid single-mic WebAudio engine for Desk Racer.
  * @param {!Object=} options
  * @return {!Object}
@@ -122,7 +83,6 @@ export function createDeskRacerHybridAudio(options = {}) {
   let nextSputterTime = 0;
   let sputterCount = 0;
 
-  let lastDiag = {};
   const rawBufferPromises = new Map();
   const decodedBufferCache = new Map();
   let preloadPromise = null;
@@ -396,8 +356,14 @@ export function createDeskRacerHybridAudio(options = {}) {
     }
   }
 
+  let suspendTimer = null;
+
   function setEnabled(state) {
     enabled = Boolean(state);
+    if (suspendTimer !== null) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
     if (enabled) {
       initAudio();
       if (ctx && ctx.state === 'suspended') {
@@ -408,6 +374,12 @@ export function createDeskRacerHybridAudio(options = {}) {
       }
     } else if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+      suspendTimer = setTimeout(() => {
+        suspendTimer = null;
+        if (!enabled && ctx && ctx.state === 'running') {
+          ctx.suspend().catch(() => {});
+        }
+      }, 150);
     }
     return enabled;
   }
@@ -448,8 +420,13 @@ export function createDeskRacerHybridAudio(options = {}) {
     const slope = typeof state.slope === 'number'            ? state.slope :
         state.tangent && typeof state.tangent.y === 'number' ? state.tangent.y :
                                                                0.0;
-    const sPos =
-        typeof state.s === 'number' ? ((state.s % 3.12) + 3.12) % 3.12 : -1.0;
+    const trackLen =
+        typeof state.totalLength === 'number' && state.totalLength > 0
+            ? state.totalLength
+            : 3.6074;
+    const sPos = typeof state.s === 'number'
+        ? ((state.s % trackLen) + trackLen) % trackLen
+        : -1.0;
 
     // Cat Helix (s in [0.42, 1.34]) and Lamp Corkscrew (s in [1.48, 2.48]) curl
     // deceleration profile: Strongest during entry braking & uphill spiral
@@ -618,34 +595,6 @@ export function createDeskRacerHybridAudio(options = {}) {
         nextSputterTime = now + 0.35;
       }
     }
-
-    // Compute UI telemetry bar indicators for the current speed regime
-    const {wIdle, wCruise, wFlatout, wBoost} = computeCrispRegimeWeights(
-        75.0 + 129.0 * Math.min(1.0, clampedNorm) + 64.0 * smoothBoostBlend);
-    const wDecel = decelFactor * Math.min(1.0, smoothNormSpeed / 0.25) * 0.85;
-
-    lastDiag = {
-      stemsLoaded,
-      normSpeed: Number(smoothNormSpeed.toFixed(2)),
-      cruisePlaybackRate: Number(targetCruiseRate.toFixed(2)),
-      weights: {
-        idle: Number(wIdle.toFixed(2)),
-        cruise: Number(Math.max(wCruise, 0.95).toFixed(2)),
-        flatout: Number(wFlatout.toFixed(2)),
-        decel: Number(wDecel.toFixed(2)),
-        f1Boost: Number(wBoost.toFixed(2)),
-        rumble: Number(Math.min(
-                               1.0,
-                               userRumbleAmount *
-                                   (0.65 + 0.25 * Math.min(1.0, clampedNorm)))
-                           .toFixed(2)),
-        drift: Number(targetDriftGain.toFixed(2)),
-        curb: Number(targetCurbGain.toFixed(2)),
-      },
-      filterCutoffHz: Math.round(targetCutoff),
-      harmonicBridgeHz: targetF0,
-      sputterCount,
-    };
   }
 
   function playLapChime() {
@@ -899,14 +848,7 @@ export function createDeskRacerHybridAudio(options = {}) {
     playRailImpact,
     playF1CountdownBeep,
     triggerSputterBurst,
-    setRumbleAmount: (v) => {
-      userRumbleAmount = Math.max(0.0, Math.min(2.5, Number(v)));
-    },
-    setSputterAmount: (v) => {
-      userSputterAmount = Math.max(0.0, Math.min(2.5, Number(v)));
-    },
     isEnabled: () => enabled,
-    getDiagnostics: () => lastDiag,
   };
 }
 

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { calibrateTrackCoasterGlb } from './CoasterTrackBuilder.js';
 
 /**
  * Creates the V3.0/V4.0 Golden-Hour Window Sunlight (3200K, #ffb84d -> #ffe8a3),

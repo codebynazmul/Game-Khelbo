@@ -1,6 +1,5 @@
 import * as THREE_NS from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import {
   getAllLegalMoves,
   isInsufficientMaterial,
@@ -12,7 +11,6 @@ import { createWizardChessAudio } from './wizardChessAudio.js';
 
 /** @type {any} */
 const THREE = THREE_NS;
-const SkeletonUtils = { clone: cloneSkeleton };
 
 export function initWizardChess() {
   const soundEngine = createWizardChessAudio();
@@ -1436,17 +1434,6 @@ export function initWizardChess() {
   let playerColor = 'w';
   let aiTimer = null;
 
-  const cameraTelemetry = {
-    lastAttackSamples: [],
-    lastSpaceMoveSamples: [],
-    attackCount: 0,
-    maxStepDelta: 0,
-    columnDeflections: 0,
-    minColumnClearance: Infinity,
-    lastColumnClearance: Infinity
-  };
-  window.__wizardChessTelemetry = cameraTelemetry;
-
   let activeCamTransition = null;
 
   function flushOrbitControlsDamping() {
@@ -1494,7 +1481,7 @@ export function initWizardChess() {
     const actions = {};
 
     if (tpl && tpl.scene) {
-      root = SkeletonUtils.clone(tpl.scene);
+      root = tpl.scene.clone();
       const primaryMat = color === 'w' ? whitePieceMat : blackPieceMat;
       root.traverse((child) => {
         const nm = child.name || '';
@@ -1725,6 +1712,16 @@ export function initWizardChess() {
   // Stone Shatter Debris Physics
   // =========================================================================
   const sharedShardGeo = new THREE.DodecahedronGeometry(1, 0);
+
+  function retirePiece(p) {
+    if (!p) return;
+    if (p.mesh) scene.remove(p.mesh);
+    if (p.mixer) {
+      p.mixer.stopAllAction();
+      const idx = activeMixers.indexOf(p.mixer);
+      if (idx !== -1) activeMixers.splice(idx, 1);
+    }
+  }
 
   function spawnStoneShatter(worldPos, color) {
     const mat = color === 'w' ? whitePieceMat : blackPieceMat;
@@ -2048,9 +2045,6 @@ export function initWizardChess() {
         target: savedTarget.clone()
       };
       orbitControls.enabled = false;
-      cameraTelemetry.lastAttackSamples = [];
-      cameraTelemetry.attackCount += 1;
-      cameraTelemetry.maxStepDelta = 0;
     }
 
     const squaresMoved = Math.max(1, Math.hypot(toR - fromR, toC - fromC));
@@ -2102,8 +2096,8 @@ export function initWizardChess() {
         boardState[fromR][toC] = null;
         if (passedPawn.mesh) {
           spawnStoneShatter(passedPawn.mesh.position.clone(), passedPawn.color);
-          scene.remove(passedPawn.mesh);
         }
+        retirePiece(passedPawn);
         soundEngine.playStoneShatterSound('pawn');
         if (piece.color === 'w') capturedByWhite += 1;
         else capturedByBlack += 1;
@@ -2124,7 +2118,7 @@ export function initWizardChess() {
       }
 
       if (piece.type === 'pawn' && (toR === 0 || toR === 7)) {
-        scene.remove(piece.mesh);
+        retirePiece(piece);
         const promoted = instantiatePiece('queen', piece.color, toR, toC);
         promoted.hasMoved = true;
         boardState[toR][toC] = promoted;
@@ -2267,7 +2261,7 @@ export function initWizardChess() {
             soundEngine.playStoneShatterSound(captured ? captured.type : 'pawn');
             if (captured && captured.mesh) {
               const shatterOrigin = captured.mesh.position.clone();
-              scene.remove(captured.mesh);
+              retirePiece(captured);
               spawnStoneShatter(shatterOrigin, captured.color);
             }
           }
@@ -2322,10 +2316,13 @@ export function initWizardChess() {
     for (const m of legalMoves) {
       const piece = boardState[m.fromR][m.fromC];
       const target = boardState[m.toR][m.toC];
+      const passedPawn = m.enPassant ? boardState[m.fromR][m.toC] : null;
+      const captured = target || passedPawn;
+      const isPromotion = piece.type === 'pawn' && (m.toR === 0 || m.toR === 7);
       let score = 0;
 
-      if (target) {
-        score += PIECE_VALUES[target.type] * 1.15 - PIECE_VALUES[piece.type] * 0.08;
+      if (captured) {
+        score += PIECE_VALUES[captured.type] * 1.15 - PIECE_VALUES[piece.type] * 0.08;
       }
 
       const centerDist = Math.abs(3.5 - m.toR) + Math.abs(3.5 - m.toC);
@@ -2334,10 +2331,13 @@ export function initWizardChess() {
       if (piece.type === 'pawn') {
         const advance = color === 'w' ? 6 - m.toR : m.toR - 1;
         score += advance * 12;
+        if (isPromotion) score += PIECE_VALUES.queen - PIECE_VALUES.pawn;
       }
 
       boardState[m.toR][m.toC] = piece;
       boardState[m.fromR][m.fromC] = null;
+      if (passedPawn) boardState[m.fromR][m.toC] = null;
+      if (isPromotion) piece.type = 'queen';
       const oppColor = color === 'w' ? 'b' : 'w';
       if (isKingInCheck(oppColor, boardState)) {
         score += 45;
@@ -2355,6 +2355,8 @@ export function initWizardChess() {
           }
         }
       }
+      if (isPromotion) piece.type = 'pawn';
+      if (passedPawn) boardState[m.fromR][m.toC] = passedPawn;
       boardState[m.fromR][m.fromC] = piece;
       boardState[m.toR][m.toC] = target;
 
@@ -2491,8 +2493,8 @@ export function initWizardChess() {
     const mat = color === 'w' ? whitePieceMat : blackPieceMat;
     for (let i = 0; i < 18; i++) {
       const sz = 0.015 + Math.random() * 0.028;
-      const geo = new THREE.DodecahedronGeometry(sz, 0);
-      const frag = new THREE.Mesh(geo, mat);
+      const frag = new THREE.Mesh(sharedShardGeo, mat);
+      frag.scale.setScalar(sz);
       frag.position.set(
         worldPos.x + (Math.random() - 0.5) * 0.14,
         BOARD_SURFACE_Y + 0.04 + Math.random() * 0.10,
@@ -2502,6 +2504,7 @@ export function initWizardChess() {
       scene.add(frag);
       shatterDebris.push({
         mesh: frag,
+        baseScale: sz,
         vel: new THREE.Vector3(
           (Math.random() - 0.5) * 1.45,
           0.65 + Math.random() * 1.25,
@@ -2763,6 +2766,7 @@ export function initWizardChess() {
   });
 
   renderer.domElement.addEventListener('pointerup', (e) => {
+    if (e.button !== 0) return;
     const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moveDist > 6) return;
     if (isAnimatingMove || gameOver) return;
@@ -3108,7 +3112,7 @@ export function initWizardChess() {
         Math.cos(elapsedTotal * 9.1 + i) * 0.16;
     }
 
-    if (isAnimatingMove || activeMoveTweens.length > 0 || shatterDebris.length > 0 || checkmateState.active) {
+    if (isAnimatingMove || activeMoveTweens.length > 0 || shatterDebris.length > 0) {
       renderer.shadowMap.needsUpdate = true;
     }
 
@@ -3117,14 +3121,31 @@ export function initWizardChess() {
     }
   }
 
+  let rafId = null;
+
+  function startLoop() {
+    if (rafId !== null) return;
+    clock.getDelta();
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function animate() {
-    requestAnimationFrame(animate);
+    rafId = null;
     if (isChessStagePaused || document.body.dataset.activeGame !== 'wizard-chess') return;
     const dt = Math.min(clock.getDelta(), 0.1);
     stepScene(dt || 0.016, true);
+    rafId = requestAnimationFrame(animate);
   }
 
   window.addEventListener('resize', () => {
+    if (isChessStagePaused) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -3135,13 +3156,14 @@ export function initWizardChess() {
     onEnterGame: () => {
       isChessStagePaused = false;
       toggleUI(false); // main.js showed the HUD again, so reset the button label
-      clock.getDelta();
       window.dispatchEvent(new Event('resize'));
       renderer.shadowMap.needsUpdate = true;
       maybeScheduleAIMove();
+      startLoop();
     },
     onExitToHome: () => {
       isChessStagePaused = true;
+      stopLoop();
       activeMoveSound?.stop(false);
       heldCameraKeys.clear();
       if (aiTimer) {
@@ -3165,6 +3187,6 @@ export function initWizardChess() {
   return (async () => {
     await loadAllAssets();
     resetChessBoard(true);
-    animate();
+    startLoop();
   })();
 }

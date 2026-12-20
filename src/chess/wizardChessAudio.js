@@ -29,19 +29,6 @@ export function createWizardChessAudio() {
 
   let soundEnabled = true;
 
-  const telemetry = {
-    enabled: true,
-    moveSoundsPlayed: 0,
-    clashSoundsPlayed: 0,
-    shatterSoundsPlayed: 0,
-    selectSoundsPlayed: 0,
-    victorySoundsPlayed: 0,
-    defeatSoundsPlayed: 0,
-    drawSoundsPlayed: 0,
-    checkSoundsPlayed: 0,
-    lastEvent: 'none'
-  };
-
   function ensureContext() {
     if (!soundEnabled) return null;
     if (!ctx) {
@@ -110,8 +97,6 @@ export function createWizardChessAudio() {
   // 1. Piece Selection Tap / Sanctum Stone Resonance
   // --------------------------------------------------------------------------
   function playPieceSelectSound(pieceType = 'pawn') {
-    telemetry.selectSoundsPlayed += 1;
-    telemetry.lastEvent = `select:${pieceType}`;
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
 
@@ -188,8 +173,6 @@ export function createWizardChessAudio() {
   // 3. Continuous Stone-on-Marble Moving / Gliding Sound Controller
   // --------------------------------------------------------------------------
   function startStoneMoveSound(pieceType = 'pawn', isCapture = false, squaresMoved = 1) {
-    telemetry.moveSoundsPlayed += 1;
-    telemetry.lastEvent = isCapture ? `move-approach:${pieceType}` : `move:${pieceType}`;
 
     const audioCtx = ensureContext();
     const mass = PIECE_MASS[pieceType] || 1.0;
@@ -376,8 +359,6 @@ export function createWizardChessAudio() {
   }
 
   function playWeaponClashSound(attackerType = 'queen', defenderType = 'pawn') {
-    telemetry.clashSoundsPlayed += 1;
-    telemetry.lastEvent = `clash:${attackerType}-vs-${defenderType}`;
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -453,8 +434,6 @@ export function createWizardChessAudio() {
   }
 
   function playStoneShatterSound(defenderType = 'pawn') {
-    telemetry.shatterSoundsPlayed += 1;
-    telemetry.lastEvent = `shatter:${defenderType}`;
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -607,8 +586,6 @@ export function createWizardChessAudio() {
   }
 
   function playVictorySound() {
-    telemetry.victorySoundsPlayed += 1;
-    telemetry.lastEvent = 'victory';
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -654,8 +631,6 @@ export function createWizardChessAudio() {
   }
 
   function playDefeatSound() {
-    telemetry.defeatSoundsPlayed += 1;
-    telemetry.lastEvent = 'defeat';
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -693,8 +668,6 @@ export function createWizardChessAudio() {
   }
 
   function playDrawSound() {
-    telemetry.drawSoundsPlayed += 1;
-    telemetry.lastEvent = 'draw';
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -707,8 +680,6 @@ export function createWizardChessAudio() {
   }
 
   function playCheckAlertSound() {
-    telemetry.checkSoundsPlayed += 1;
-    telemetry.lastEvent = 'check';
 
     const audioCtx = ensureContext();
     if (!audioCtx || !masterGain) return;
@@ -723,7 +694,6 @@ export function createWizardChessAudio() {
   // --------------------------------------------------------------------------
   function setSoundEnabled(enabled) {
     soundEnabled = Boolean(enabled);
-    telemetry.enabled = soundEnabled;
     if (ctx && masterGain) {
       masterGain.gain.setTargetAtTime(soundEnabled ? 0.85 : 0.0001, ctx.currentTime, 0.02);
     }
@@ -758,8 +728,6 @@ export function createWizardChessAudio() {
     playDrawSound,
     playCheckAlertSound,
     toggleSound,
-    setSoundEnabled,
-    isSoundEnabled: () => soundEnabled,
-    getTelemetry: () => ({ ...telemetry })
+    setSoundEnabled
   };
 }

@@ -74,7 +74,10 @@ export async function initDeskRacer() {
 
   // Subtle 1-time PMREM studio environment so dark metallic/satin surfaces (monitor, BoYata, G915) have crisp reflections
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+  const roomEnvScene = new RoomEnvironment();
+  scene.environment = pmremGenerator.fromScene(roomEnvScene, 0.04).texture;
+  roomEnvScene.dispose();
+  pmremGenerator.dispose();
   scene.environmentIntensity = 0.08;
 
   const composer = new EffectComposer(renderer);
@@ -220,12 +223,6 @@ export async function initDeskRacer() {
   const manifest = await manifestRes.json();
   const splineData = await splineRes.json();
 
-  // Sector lookup map
-  const sectorNames = {};
-  for (const sec of splineData.sectors || []) {
-    sectorNames[sec.id] = sec.name;
-  }
-
   // -------------------------------------------------------------------------
   // 3. BUILD WARM NIGHT-TIME ATMOSPHERE, DESK MONUMENTS, COASTER TRACK, 1:87 KART & BEDROOM
   // -------------------------------------------------------------------------
@@ -259,7 +256,6 @@ export async function initDeskRacer() {
   if (coaster.underTrackLedGroup) {
     scene.add(coaster.underTrackLedGroup);
   }
-  scene.add(coaster.debugGroup);
 
   const microKart = buildMicroKart();
   microKart.kartRoot.scale.setScalar(0.38);
@@ -387,18 +383,32 @@ export async function initDeskRacer() {
     }
   };
 
-  // Helper to free GPU geometry buffers of hidden procedural fallback groups once a GLB replaces them
+  // Helper to free GPU buffers and materials of hidden procedural fallback groups once a GLB replaces them
   function disposeGroupGeometries(group) {
     if (!group) return;
+    const disposedMats = new Set();
     group.traverse((child) => {
-      if (child.isMesh && child.geometry) {
-        child.geometry.dispose();
+      if (child.isMesh) {
+        if (child.geometry) child.geometry.dispose();
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const mat of mats) {
+          if (mat && !disposedMats.has(mat)) {
+            disposedMats.add(mat);
+            mat.dispose();
+          }
+        }
       }
     });
+    group.parent?.remove(group);
   }
 
   // Optional GLB Loader (Hybrid Architecture: seamlessly loads GLBs if/when present)
   const gltfLoader = new GLTFLoader();
+  let pausedFrameDirty = true;
+  orbitControls.addEventListener('change', () => {
+    pausedFrameDirty = true;
+  });
+
   const loadedGlbStatus = {
     desk: false,
     track: false,
@@ -452,7 +462,6 @@ export async function initDeskRacer() {
   };
   let audioPreloadProgress = 0.0;
   let isCircuitReady = isScreenshotMode;
-  let pendingRaceStartAfterWarmup = false;
   let onCircuitWarmupProgressCallback = null;
   let onCircuitReadyCallback = null;
 
@@ -667,6 +676,7 @@ export async function initDeskRacer() {
   function tryLoadGlbAsset(fileName, key, onLoaded) {
     const handleLoaded = (gltf) => {
       loadedGlbStatus[key] = true;
+      pausedFrameDirty = true;
       settledGlbStatus[key] = true;
       glbDownloadProgress[key] = 1.0;
       gltf.scene.traverse((child) => {
@@ -876,6 +886,7 @@ export async function initDeskRacer() {
   function setCameraMode(rawMode) {
     const mode = rawMode;
     activeCameraMode = mode;
+    pausedFrameDirty = true;
     sync1PRoomAndCurtainVisibility(mode);
     syncKartScaleForCamera(mode);
     if (microKart.setCockpitRoadOnly) {
@@ -1011,25 +1022,12 @@ export async function initDeskRacer() {
     });
   });
 
-  const heldNonDigitKeys = new Set();
-  let lastNonDigitKeyTime = 0;
-
-  window.addEventListener('keyup', (e) => {
-    heldNonDigitKeys.delete(e.code);
-  });
-
-  window.addEventListener('blur', () => {
-    heldNonDigitKeys.clear();
-  });
-
   window.addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
 
     const isDigitKey = /^(Digit|Numpad)[1-9]$/.test(e.code);
     if (!isDigitKey) {
-      heldNonDigitKeys.add(e.code);
-      lastNonDigitKeyTime = performance.now();
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.code === 'KeyM') {
         toggleSound();
@@ -1037,24 +1035,6 @@ export async function initDeskRacer() {
         cycleCameraMode();
       }
       return;
-    }
-
-    // Reconcile OS-swallowed modifier keyups (e.g. after macOS Cmd+Shift+3 screenshot shortcut)
-    if (!e.metaKey) {
-      heldNonDigitKeys.delete('MetaLeft');
-      heldNonDigitKeys.delete('MetaRight');
-    }
-    if (!e.shiftKey) {
-      heldNonDigitKeys.delete('ShiftLeft');
-      heldNonDigitKeys.delete('ShiftRight');
-    }
-    if (!e.ctrlKey) {
-      heldNonDigitKeys.delete('ControlLeft');
-      heldNonDigitKeys.delete('ControlRight');
-    }
-    if (!e.altKey) {
-      heldNonDigitKeys.delete('AltLeft');
-      heldNonDigitKeys.delete('AltRight');
     }
 
     // Switch cameras when keys 1..6 are pressed without modifiers
@@ -2085,14 +2065,11 @@ export async function initDeskRacer() {
     const pct = Math.max(8, Math.min(99, Math.round(weightedFraction * 100)));
 
     btnWelcomeStart.classList.add('is-warming-up');
-    btnWelcomeStart.classList.toggle('is-queued', pendingRaceStartAfterWarmup);
     if (elWelcomeProgressFill) {
       elWelcomeProgressFill.style.width = `${pct}%`;
     }
     if (elWelcomeStartText) {
-      elWelcomeStartText.textContent = pendingRaceStartAfterWarmup
-        ? 'STARTING RACE...'
-        : 'PREPARING CIRCUIT...';
+      elWelcomeStartText.textContent = 'PREPARING CIRCUIT...';
     }
     if (elWelcomeEnterKbd) {
       elWelcomeEnterKbd.textContent = `${pct}%`;
@@ -2100,13 +2077,7 @@ export async function initDeskRacer() {
   }
 
   onCircuitWarmupProgressCallback = updateWelcomeWarmupUI;
-  onCircuitReadyCallback = () => {
-    updateWelcomeWarmupUI();
-    if (pendingRaceStartAfterWarmup) {
-      pendingRaceStartAfterWarmup = false;
-      dismissWelcomeAndStartRace();
-    }
-  };
+  onCircuitReadyCallback = updateWelcomeWarmupUI;
   updateWelcomeWarmupUI();
   focusWelcomeStartButton();
 
@@ -2289,6 +2260,7 @@ export async function initDeskRacer() {
     const targetPaused = Boolean(nextPaused);
     if (isGamePaused === targetPaused) return;
     isGamePaused = targetPaused;
+    pausedFrameDirty = true;
     syncPlayPauseButtonUI();
 
     if (isGamePaused) {
@@ -2328,7 +2300,11 @@ export async function initDeskRacer() {
   }
 
   function showWelcomeDialog() {
-    setGamePaused(false);
+    cancelF1StartCountdown();
+    setGamePaused(true);
+    if (elPauseOverlay) {
+      elPauseOverlay.classList.add('hidden');
+    }
     if (elWelcomeOverlay) {
       elWelcomeOverlay.classList.remove('hidden');
       focusWelcomeStartButton();
@@ -2368,7 +2344,6 @@ export async function initDeskRacer() {
       isCircuitReady = true;
       updateWelcomeWarmupUI();
     }
-    pendingRaceStartAfterWarmup = false;
     hideWelcomeDialog();
     hideFinishOverlay();
     hideLapSplit();
@@ -2698,6 +2673,7 @@ export async function initDeskRacer() {
       1.0 / newDrawSize.x,
       1.0 / newDrawSize.y
     );
+    pausedFrameDirty = true;
   });
 
   const clock = new THREE.Clock();
@@ -2761,12 +2737,35 @@ export async function initDeskRacer() {
     return bestZ < Infinity ? bestZ : computeExactViewDepth(kartWorldPt);
   }
 
+  let rafId = null;
+
+  function startLoop() {
+    if (rafId !== null) return;
+    clock.getDelta();
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function animate() {
+    rafId = null;
     if (document.body.dataset.activeGame !== 'desk-racer') {
       clock.getDelta();
-      requestAnimationFrame(animate);
       return;
     }
+
+    if (isGamePaused && !isScreenshotMode && !pausedFrameDirty) {
+      clock.getDelta();
+      audioSynth.update(_pausedAudioState);
+      rafId = requestAnimationFrame(animate);
+      return;
+    }
+    pausedFrameDirty = false;
 
     const rawDt = isScreenshotMode ? 1 / 60 : clock.getDelta();
     const dt = isGamePaused ? 0.0 : rawDt;
@@ -2941,7 +2940,9 @@ export async function initDeskRacer() {
       textures: renderer.info.memory.textures,
     };
 
-    requestAnimationFrame(animate);
+    if (document.body.dataset.activeGame === 'desk-racer') {
+      rafId = requestAnimationFrame(animate);
+    }
   }
 
   // Expose pause/resume and audio hook so returning to the GAME KHELBO homepage cleanly pauses the race
@@ -2952,8 +2953,10 @@ export async function initDeskRacer() {
         selectGameMode(preselectedMode);
       }
       showWelcomeDialog();
+      startLoop();
     },
     onExitToHome: () => {
+      stopLoop();
       setGamePaused(true);
       if (elPauseOverlay) {
         elPauseOverlay.classList.add('hidden');
@@ -2965,5 +2968,5 @@ export async function initDeskRacer() {
     },
   };
 
-  animate();
+  startLoop();
 }
