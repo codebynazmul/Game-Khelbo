@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with five games built on Three.js, React and Vite.
+A browser gaming portal with six games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -21,6 +21,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Chor Dakat Police Babu](#chor-dakat-police-babu) (চোর ডাকাত পুলিশ বাবু) | Party / tabletop | Against 3 AI bots, in English or Bangla |
 | [BuildCity](#buildcity) | City builder | Single player, tycoon economy or free build |
 | [Dune Rover](#dune-rover) | 2D driving | Single player, 50-level campaign or endless run |
+| [PathFinder](#pathfinder) | Route puzzle | Single player, 130-level campaign and daily challenge |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -64,6 +65,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=chordakat` | Chor Dakat Police Babu |
 | `/?game=buildcity` | BuildCity |
 | `/?game=dunerover` | Dune Rover |
+| `/?game=pathfinder` | PathFinder |
 
 ## Desk Racer
 
@@ -184,6 +186,22 @@ On touch screens, use the on-screen GAS and BRAKE pedals.
 
 Dune Rover was made separately as a plain-JavaScript page. Its copy lives in `public/dune-rover/` and is shown in a frame, like BuildCity.
 
+## PathFinder
+
+Guide a sea turtle (or unlockable companions) across coastal reef grids, collecting every required checkpoint without crossing your own trail before the tide clock runs out.
+
+- **Modes:** a 130-level campaign with up to 3 stars per level, plus a Daily Challenge with streak tracking.
+- **Tools:** undo, restart and a built-in shortest-route hint solver.
+- **Saving:** stars, best times, daily streaks, unlocked characters and settings are kept in the browser's `localStorage`.
+
+| Input | Action |
+| --- | --- |
+| Drag or tap adjacent tile | Extend your route |
+| Arrow keys / `W` `A` `S` `D` | Move one tile |
+| `Backspace` | Undo last move |
+
+PathFinder was made separately as a plain-JavaScript page. Its copy lives in `public/pathfinder/` and is shown in a frame, like BuildCity and Dune Rover.
+
 ## Tech stack
 
 | Area | Technology |
@@ -194,6 +212,7 @@ Dune Rover was made separately as a plain-JavaScript page. Its copy lives in `pu
 | Chor Dakat Police Babu | React 19 and TypeScript, with Canvas 2D and Three.js tables |
 | BuildCity | Plain JavaScript and Canvas 2D pixel art, in an iframe |
 | Dune Rover | Plain JavaScript and Canvas 2D, in an iframe |
+| PathFinder | Plain JavaScript, HTML and CSS, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -222,6 +241,7 @@ Dune Rover was made separately as a plain-JavaScript page. Its copy lives in `pu
 ├── public/
 │   ├── buildcity/                # BuildCity: its own page, scripts, CSS and sprite sheets
 │   ├── dune-rover/               # Dune Rover: its own page, script bundle and CSS
+│   ├── pathfinder/               # PathFinder: its own page, script, CSS and artwork
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples
 │       ├── data/                 # Track spline and desk layout
