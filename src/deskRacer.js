@@ -411,6 +411,11 @@ export async function initDeskRacer() {
 
   // Optional GLB Loader (Hybrid Architecture: seamlessly loads GLBs if/when present)
   const gltfLoader = new GLTFLoader();
+  let pausedFrameDirty = true;
+  orbitControls.addEventListener('change', () => {
+    pausedFrameDirty = true;
+  });
+
   const loadedGlbStatus = {
     desk: false,
     track: false,
@@ -679,6 +684,7 @@ export async function initDeskRacer() {
   function tryLoadGlbAsset(fileName, key, onLoaded) {
     const handleLoaded = (gltf) => {
       loadedGlbStatus[key] = true;
+      pausedFrameDirty = true;
       settledGlbStatus[key] = true;
       glbDownloadProgress[key] = 1.0;
       gltf.scene.traverse((child) => {
@@ -888,6 +894,7 @@ export async function initDeskRacer() {
   function setCameraMode(rawMode) {
     const mode = rawMode;
     activeCameraMode = mode;
+    pausedFrameDirty = true;
     sync1PRoomAndCurtainVisibility(mode);
     syncKartScaleForCamera(mode);
     if (microKart.setCockpitRoadOnly) {
@@ -2301,6 +2308,7 @@ export async function initDeskRacer() {
     const targetPaused = Boolean(nextPaused);
     if (isGamePaused === targetPaused) return;
     isGamePaused = targetPaused;
+    pausedFrameDirty = true;
     syncPlayPauseButtonUI();
 
     if (isGamePaused) {
@@ -2714,6 +2722,7 @@ export async function initDeskRacer() {
       1.0 / newDrawSize.x,
       1.0 / newDrawSize.y
     );
+    pausedFrameDirty = true;
   });
 
   const clock = new THREE.Clock();
@@ -2798,6 +2807,14 @@ export async function initDeskRacer() {
       clock.getDelta();
       return;
     }
+
+    if (isGamePaused && !isScreenshotMode && !pausedFrameDirty) {
+      clock.getDelta();
+      audioSynth.update(_pausedAudioState);
+      rafId = requestAnimationFrame(animate);
+      return;
+    }
+    pausedFrameDirty = false;
 
     const rawDt = isScreenshotMode ? 1 / 60 : clock.getDelta();
     const dt = isGamePaused ? 0.0 : rawDt;

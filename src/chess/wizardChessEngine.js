@@ -3128,7 +3128,7 @@ export function initWizardChess() {
         Math.cos(elapsedTotal * 9.1 + i) * 0.16;
     }
 
-    if (isAnimatingMove || activeMoveTweens.length > 0 || shatterDebris.length > 0 || checkmateState.active) {
+    if (isAnimatingMove || activeMoveTweens.length > 0 || shatterDebris.length > 0) {
       renderer.shadowMap.needsUpdate = true;
     }
 
