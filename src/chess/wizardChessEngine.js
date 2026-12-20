@@ -1726,6 +1726,16 @@ export function initWizardChess() {
   // =========================================================================
   const sharedShardGeo = new THREE.DodecahedronGeometry(1, 0);
 
+  function retirePiece(p) {
+    if (!p) return;
+    if (p.mesh) scene.remove(p.mesh);
+    if (p.mixer) {
+      p.mixer.stopAllAction();
+      const idx = activeMixers.indexOf(p.mixer);
+      if (idx !== -1) activeMixers.splice(idx, 1);
+    }
+  }
+
   function spawnStoneShatter(worldPos, color) {
     const mat = color === 'w' ? whitePieceMat : blackPieceMat;
     for (let i = 0; i < 32; i++) {
@@ -2102,8 +2112,8 @@ export function initWizardChess() {
         boardState[fromR][toC] = null;
         if (passedPawn.mesh) {
           spawnStoneShatter(passedPawn.mesh.position.clone(), passedPawn.color);
-          scene.remove(passedPawn.mesh);
         }
+        retirePiece(passedPawn);
         soundEngine.playStoneShatterSound('pawn');
         if (piece.color === 'w') capturedByWhite += 1;
         else capturedByBlack += 1;
@@ -2124,7 +2134,7 @@ export function initWizardChess() {
       }
 
       if (piece.type === 'pawn' && (toR === 0 || toR === 7)) {
-        scene.remove(piece.mesh);
+        retirePiece(piece);
         const promoted = instantiatePiece('queen', piece.color, toR, toC);
         promoted.hasMoved = true;
         boardState[toR][toC] = promoted;
@@ -2267,7 +2277,7 @@ export function initWizardChess() {
             soundEngine.playStoneShatterSound(captured ? captured.type : 'pawn');
             if (captured && captured.mesh) {
               const shatterOrigin = captured.mesh.position.clone();
-              scene.remove(captured.mesh);
+              retirePiece(captured);
               spawnStoneShatter(shatterOrigin, captured.color);
             }
           }
@@ -2499,8 +2509,8 @@ export function initWizardChess() {
     const mat = color === 'w' ? whitePieceMat : blackPieceMat;
     for (let i = 0; i < 18; i++) {
       const sz = 0.015 + Math.random() * 0.028;
-      const geo = new THREE.DodecahedronGeometry(sz, 0);
-      const frag = new THREE.Mesh(geo, mat);
+      const frag = new THREE.Mesh(sharedShardGeo, mat);
+      frag.scale.setScalar(sz);
       frag.position.set(
         worldPos.x + (Math.random() - 0.5) * 0.14,
         BOARD_SURFACE_Y + 0.04 + Math.random() * 0.10,
@@ -2510,6 +2520,7 @@ export function initWizardChess() {
       scene.add(frag);
       shatterDebris.push({
         mesh: frag,
+        baseScale: sz,
         vel: new THREE.Vector3(
           (Math.random() - 0.5) * 1.45,
           0.65 + Math.random() * 1.25,
