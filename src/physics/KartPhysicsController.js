@@ -552,6 +552,18 @@ export function createKartPhysicsController(splineData) {
       if (state.speed < 0.10) {
         state.speed = 0.187;
       }
+    } else if (changed) {
+      const fwdFromStart = ((state.s - startFinishArc) % totalLength + totalLength) % totalLength;
+      if (fwdFromStart > totalLength * 0.95) {
+        state.lapDistance = fwdFromStart - totalLength;
+        state.lapCheckpointsMask = 0;
+      } else {
+        state.lapDistance = fwdFromStart;
+        state.lapCheckpointsMask =
+          (fwdFromStart >= totalLength * 0.20 ? 1 : 0) |
+          (fwdFromStart >= totalLength * 0.45 ? 2 : 0) |
+          (fwdFromStart >= totalLength * 0.70 ? 4 : 0);
+      }
     }
     if (changed && onModeChangeCallback) {
       onModeChangeCallback(nextVal);
