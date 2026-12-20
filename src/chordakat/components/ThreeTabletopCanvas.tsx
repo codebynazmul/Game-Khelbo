@@ -2,14 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MatchState, Role, RoundPhase } from '../game/engine';
-import { Language } from '../game/i18n';
 
 interface ThreeTabletopCanvasProps {
   shellState: 'title' | 'playing' | 'paused' | 'gameover';
   matchState: MatchState;
   isHoldingPeek: boolean;
-  language: Language;
-  tableTheme: 'night' | 'day';
   onSelectSuspectFrom3D: (suspectPlayerId: number) => void;
   onToggleHoldPeekFrom3D: (holding: boolean) => void;
   onFallbackTo25D?: () => void;
@@ -176,8 +173,6 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
   shellState,
   matchState,
   isHoldingPeek,
-  language,
-  tableTheme,
   onSelectSuspectFrom3D,
   onToggleHoldPeekFrom3D,
   onFallbackTo25D,
@@ -188,8 +183,6 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
     shellState,
     matchState,
     isHoldingPeek,
-    language,
-    tableTheme,
     onSelectSuspectFrom3D,
     onToggleHoldPeekFrom3D,
   });
@@ -199,8 +192,6 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       shellState,
       matchState,
       isHoldingPeek,
-      language,
-      tableTheme,
       onSelectSuspectFrom3D,
       onToggleHoldPeekFrom3D,
     };
@@ -208,8 +199,6 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
     shellState,
     matchState,
     isHoldingPeek,
-    language,
-    tableTheme,
     onSelectSuspectFrom3D,
     onToggleHoldPeekFrom3D,
   ]);
@@ -252,9 +241,7 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const nightBgColor = new THREE.Color(0x140c08);
-    const dayBgColor = new THREE.Color(0x2b1b12);
-    scene.background = nightBgColor.clone();
+    scene.background = new THREE.Color(0x140c08);
     scene.fog = new THREE.FogExp2(0x140c08, 0.038);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -772,16 +759,10 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
         shellState: curShell,
         matchState: curMatch,
         isHoldingPeek: holdingPeek,
-        tableTheme: curTheme,
       } = stateRef.current;
 
-      const targetBg = curTheme === 'day' ? dayBgColor : nightBgColor;
-      (scene.background as THREE.Color).lerp(targetBg, 1 - Math.exp(-4 * dt));
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(scene.background as THREE.Color);
-      }
-      hemiLight.intensity = curTheme === 'day' ? 1.45 : 0.85;
-      keyLight.intensity = curTheme === 'day' ? 2.4 : 1.9;
+      hemiLight.intensity = 0.85;
+      keyLight.intensity = 1.9;
 
       lanternPointLight.intensity = 2.5 + Math.sin(elapsed * 7.3) * 0.18;
 

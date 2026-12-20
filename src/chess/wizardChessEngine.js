@@ -1,6 +1,5 @@
 import * as THREE_NS from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import {
   getAllLegalMoves,
   isInsufficientMaterial,
@@ -12,7 +11,6 @@ import { createWizardChessAudio } from './wizardChessAudio.js';
 
 /** @type {any} */
 const THREE = THREE_NS;
-const SkeletonUtils = { clone: cloneSkeleton };
 
 export function initWizardChess() {
   const soundEngine = createWizardChessAudio();
@@ -1436,17 +1434,6 @@ export function initWizardChess() {
   let playerColor = 'w';
   let aiTimer = null;
 
-  const cameraTelemetry = {
-    lastAttackSamples: [],
-    lastSpaceMoveSamples: [],
-    attackCount: 0,
-    maxStepDelta: 0,
-    columnDeflections: 0,
-    minColumnClearance: Infinity,
-    lastColumnClearance: Infinity
-  };
-  window.__wizardChessTelemetry = cameraTelemetry;
-
   let activeCamTransition = null;
 
   function flushOrbitControlsDamping() {
@@ -1494,7 +1481,7 @@ export function initWizardChess() {
     const actions = {};
 
     if (tpl && tpl.scene) {
-      root = SkeletonUtils.clone(tpl.scene);
+      root = tpl.scene.clone();
       const primaryMat = color === 'w' ? whitePieceMat : blackPieceMat;
       root.traverse((child) => {
         const nm = child.name || '';
@@ -2058,9 +2045,6 @@ export function initWizardChess() {
         target: savedTarget.clone()
       };
       orbitControls.enabled = false;
-      cameraTelemetry.lastAttackSamples = [];
-      cameraTelemetry.attackCount += 1;
-      cameraTelemetry.maxStepDelta = 0;
     }
 
     const squaresMoved = Math.max(1, Math.hypot(toR - fromR, toC - fromC));

@@ -421,14 +421,8 @@ export function buildMicroKart(options = {}) {
     chassisGroup.add(sparkFireLight);
   }
 
-  let fireLightMultiplier = 0.12;
+  const fireLightMultiplier = 0.12;
   let fireLightPreviewTimer = 0.0;
-  function setFireLightMultiplier(val, triggerPreview = true) {
-    fireLightMultiplier = Math.max(0.0, Number(val) || 0.0);
-    if (triggerPreview) {
-      fireLightPreviewTimer = 0.85;
-    }
-  }
 
   // -------------------------------------------------------------------------
   // 2. 1:87 HELMETED DRIVER + STEERING WHEEL
@@ -1119,7 +1113,6 @@ export function buildMicroKart(options = {}) {
     chassisGroup,
     sparkPoints,
     sparkFireLight,
-    setFireLightMultiplier,
     setCockpitRoadOnly,
     updateWheels,
     updateKartVisuals,

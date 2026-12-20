@@ -223,12 +223,6 @@ export async function initDeskRacer() {
   const manifest = await manifestRes.json();
   const splineData = await splineRes.json();
 
-  // Sector lookup map
-  const sectorNames = {};
-  for (const sec of splineData.sectors || []) {
-    sectorNames[sec.id] = sec.name;
-  }
-
   // -------------------------------------------------------------------------
   // 3. BUILD WARM NIGHT-TIME ATMOSPHERE, DESK MONUMENTS, COASTER TRACK, 1:87 KART & BEDROOM
   // -------------------------------------------------------------------------
@@ -262,7 +256,6 @@ export async function initDeskRacer() {
   if (coaster.underTrackLedGroup) {
     scene.add(coaster.underTrackLedGroup);
   }
-  scene.add(coaster.debugGroup);
 
   const microKart = buildMicroKart();
   microKart.kartRoot.scale.setScalar(0.38);
@@ -469,7 +462,6 @@ export async function initDeskRacer() {
   };
   let audioPreloadProgress = 0.0;
   let isCircuitReady = isScreenshotMode;
-  let pendingRaceStartAfterWarmup = false;
   let onCircuitWarmupProgressCallback = null;
   let onCircuitReadyCallback = null;
 
@@ -1030,25 +1022,12 @@ export async function initDeskRacer() {
     });
   });
 
-  const heldNonDigitKeys = new Set();
-  let lastNonDigitKeyTime = 0;
-
-  window.addEventListener('keyup', (e) => {
-    heldNonDigitKeys.delete(e.code);
-  });
-
-  window.addEventListener('blur', () => {
-    heldNonDigitKeys.clear();
-  });
-
   window.addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('in-game-mode') || document.body.dataset.activeGame !== 'desk-racer') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && !e.target.readOnly) return;
 
     const isDigitKey = /^(Digit|Numpad)[1-9]$/.test(e.code);
     if (!isDigitKey) {
-      heldNonDigitKeys.add(e.code);
-      lastNonDigitKeyTime = performance.now();
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.code === 'KeyM') {
         toggleSound();
@@ -1056,24 +1035,6 @@ export async function initDeskRacer() {
         cycleCameraMode();
       }
       return;
-    }
-
-    // Reconcile OS-swallowed modifier keyups (e.g. after macOS Cmd+Shift+3 screenshot shortcut)
-    if (!e.metaKey) {
-      heldNonDigitKeys.delete('MetaLeft');
-      heldNonDigitKeys.delete('MetaRight');
-    }
-    if (!e.shiftKey) {
-      heldNonDigitKeys.delete('ShiftLeft');
-      heldNonDigitKeys.delete('ShiftRight');
-    }
-    if (!e.ctrlKey) {
-      heldNonDigitKeys.delete('ControlLeft');
-      heldNonDigitKeys.delete('ControlRight');
-    }
-    if (!e.altKey) {
-      heldNonDigitKeys.delete('AltLeft');
-      heldNonDigitKeys.delete('AltRight');
     }
 
     // Switch cameras when keys 1..6 are pressed without modifiers
@@ -2104,14 +2065,11 @@ export async function initDeskRacer() {
     const pct = Math.max(8, Math.min(99, Math.round(weightedFraction * 100)));
 
     btnWelcomeStart.classList.add('is-warming-up');
-    btnWelcomeStart.classList.toggle('is-queued', pendingRaceStartAfterWarmup);
     if (elWelcomeProgressFill) {
       elWelcomeProgressFill.style.width = `${pct}%`;
     }
     if (elWelcomeStartText) {
-      elWelcomeStartText.textContent = pendingRaceStartAfterWarmup
-        ? 'STARTING RACE...'
-        : 'PREPARING CIRCUIT...';
+      elWelcomeStartText.textContent = 'PREPARING CIRCUIT...';
     }
     if (elWelcomeEnterKbd) {
       elWelcomeEnterKbd.textContent = `${pct}%`;
@@ -2119,13 +2077,7 @@ export async function initDeskRacer() {
   }
 
   onCircuitWarmupProgressCallback = updateWelcomeWarmupUI;
-  onCircuitReadyCallback = () => {
-    updateWelcomeWarmupUI();
-    if (pendingRaceStartAfterWarmup) {
-      pendingRaceStartAfterWarmup = false;
-      dismissWelcomeAndStartRace();
-    }
-  };
+  onCircuitReadyCallback = updateWelcomeWarmupUI;
   updateWelcomeWarmupUI();
   focusWelcomeStartButton();
 
@@ -2392,7 +2344,6 @@ export async function initDeskRacer() {
       isCircuitReady = true;
       updateWelcomeWarmupUI();
     }
-    pendingRaceStartAfterWarmup = false;
     hideWelcomeDialog();
     hideFinishOverlay();
     hideLapSplit();
