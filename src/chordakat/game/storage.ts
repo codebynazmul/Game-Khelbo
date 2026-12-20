@@ -51,8 +51,14 @@ export function loadSettings(): AppSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const settings: AppSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-    // An unknown language would crash every STRINGS[language] lookup.
-    if (!(settings.language in STRINGS)) settings.language = DEFAULT_SETTINGS.language;
+    // An unknown or prototype language key would crash every STRINGS[language] lookup.
+    if (!Object.hasOwn(STRINGS, settings.language)) settings.language = DEFAULT_SETTINGS.language;
+    if (!Object.values(BotDifficulty).includes(settings.botDifficulty)) {
+      settings.botDifficulty = DEFAULT_SETTINGS.botDifficulty;
+    }
+    if (![3, 5, 10].includes(settings.defaultRounds)) {
+      settings.defaultRounds = DEFAULT_SETTINGS.defaultRounds;
+    }
     return settings;
   } catch {
     return { ...DEFAULT_SETTINGS };
