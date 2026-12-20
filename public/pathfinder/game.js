@@ -1464,11 +1464,17 @@ const chapterSize = 10;
 const storageKey = "pathfinder-web-v1";
 const main = document.querySelector("#main");
 const mast = document.querySelector(".mast");
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 let store = {stars:{},daily:{},sound:true,contrast:false,bestTimes:{}};
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved) store = {...store,...saved};
+  if (isPlainObject(saved)) store = {...store,...saved};
 } catch {}
+if (!isPlainObject(store.stars)) store.stars = {};
+if (!isPlainObject(store.daily)) store.daily = {};
+if (!isPlainObject(store.bestTimes)) store.bestTimes = {};
+store.sound = typeof store.sound === "boolean" ? store.sound : true;
+store.contrast = Boolean(store.contrast);
 const kits = {
   turtle:  {name:"Turtle",  at:0,  items:["Diamond","Hill","Portal"], terrain:"Sandy ground"},
   penguin: {name:"Penguin", at:0,  items:["Fish","Iceberg","Igloo"], terrain:"Snow"},
