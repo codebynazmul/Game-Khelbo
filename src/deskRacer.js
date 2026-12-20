@@ -2328,7 +2328,11 @@ export async function initDeskRacer() {
   }
 
   function showWelcomeDialog() {
-    setGamePaused(false);
+    cancelF1StartCountdown();
+    setGamePaused(true);
+    if (elPauseOverlay) {
+      elPauseOverlay.classList.add('hidden');
+    }
     if (elWelcomeOverlay) {
       elWelcomeOverlay.classList.remove('hidden');
       focusWelcomeStartButton();
