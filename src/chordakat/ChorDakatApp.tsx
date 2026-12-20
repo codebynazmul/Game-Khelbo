@@ -63,13 +63,17 @@ export function ChorDakatApp({
   const [isHoldingPeek, setIsHoldingPeek] = useState(false);
   const [renderMode, setRenderMode] = useState<'2.5D' | '3D'>('2.5D');
 
+  const [savedMatch] = useState(loadActiveMatchState);
   const myPlayerId = 0;
-  const [myProfileName, setMyProfileName] = useState<string>('Player 1');
-  const [myProfileAvatar, setMyProfileAvatar] = useState<string>(AVATAR_IDS[0]);
+  const [myProfileName, setMyProfileName] = useState<string>(
+    () => savedMatch?.players[0]?.name || DEFAULT_PLAYERS_VS_BOTS[0].name
+  );
+  const [myProfileAvatar, setMyProfileAvatar] = useState<string>(
+    () => savedMatch?.players[0]?.avatarId || AVATAR_IDS[0]
+  );
 
   const [shellState, setShellState] = useState<'title' | 'playing' | 'paused' | 'gameover'>('title');
 
-  const [savedMatch] = useState(loadActiveMatchState);
   const [hasStartedMatch, setHasStartedMatch] = useState(savedMatch !== null);
   const [matchState, setMatchState] = useState<MatchState>(
     () =>
@@ -135,12 +139,13 @@ export function ChorDakatApp({
       setIsHoldingPeek(false);
       setDockCollapsed(false);
 
+      const isDefaultName = myProfileName === DEFAULT_PLAYERS_VS_BOTS[0].name;
       const defaultVsBotsPlayers = DEFAULT_PLAYERS_VS_BOTS.map((p, idx) =>
         idx === 0
           ? {
               ...p,
               name: myProfileName,
-              nameBn: myProfileName,
+              nameBn: isDefaultName ? p.nameBn : myProfileName,
               avatarId: myProfileAvatar,
             }
           : { ...p }
