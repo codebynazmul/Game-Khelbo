@@ -1778,7 +1778,7 @@ function solution(board, prefix, maxStates=Infinity) {
       const bit=1n<<BigInt(next);
       if (board.tiles[next]==="#" || (state.visited&bit)) continue;
       const mask=state.visited|bit;
-      const key=mask*64n+BigInt(next);
+      const key=(mask<<7n)|BigInt(next);
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push({path:[...state.path,next],visited:mask});
