@@ -2322,10 +2322,13 @@ export function initWizardChess() {
     for (const m of legalMoves) {
       const piece = boardState[m.fromR][m.fromC];
       const target = boardState[m.toR][m.toC];
+      const passedPawn = m.enPassant ? boardState[m.fromR][m.toC] : null;
+      const captured = target || passedPawn;
+      const isPromotion = piece.type === 'pawn' && (m.toR === 0 || m.toR === 7);
       let score = 0;
 
-      if (target) {
-        score += PIECE_VALUES[target.type] * 1.15 - PIECE_VALUES[piece.type] * 0.08;
+      if (captured) {
+        score += PIECE_VALUES[captured.type] * 1.15 - PIECE_VALUES[piece.type] * 0.08;
       }
 
       const centerDist = Math.abs(3.5 - m.toR) + Math.abs(3.5 - m.toC);
@@ -2334,10 +2337,13 @@ export function initWizardChess() {
       if (piece.type === 'pawn') {
         const advance = color === 'w' ? 6 - m.toR : m.toR - 1;
         score += advance * 12;
+        if (isPromotion) score += PIECE_VALUES.queen - PIECE_VALUES.pawn;
       }
 
       boardState[m.toR][m.toC] = piece;
       boardState[m.fromR][m.fromC] = null;
+      if (passedPawn) boardState[m.fromR][m.toC] = null;
+      if (isPromotion) piece.type = 'queen';
       const oppColor = color === 'w' ? 'b' : 'w';
       if (isKingInCheck(oppColor, boardState)) {
         score += 45;
@@ -2355,6 +2361,8 @@ export function initWizardChess() {
           }
         }
       }
+      if (isPromotion) piece.type = 'pawn';
+      if (passedPawn) boardState[m.fromR][m.toC] = passedPawn;
       boardState[m.fromR][m.fromC] = piece;
       boardState[m.toR][m.toC] = target;
 
