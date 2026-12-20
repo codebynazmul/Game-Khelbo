@@ -3755,7 +3755,8 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
 }
 
 #buildcity-frame,
-#dune-rover-frame {
+#dune-rover-frame,
+#pathfinder-frame {
   width: 100%;
   height: 100%;
   border: 0;
@@ -3772,4 +3773,8 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
 
 .dune-rover-card-art {
   background: linear-gradient(180deg, #f4a460 0%, #d2691e 55%, #8b4513 100%);
+}
+
+.pathfinder-card-art {
+  background: linear-gradient(180deg, #0e6970 0%, #072b36 100%);
 }
