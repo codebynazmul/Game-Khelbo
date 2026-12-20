@@ -104,3 +104,19 @@ test('kings alone, or with one bishop or knight, cannot win', () => {
   assert.equal(isInsufficientMaterial(withRow4('...P....')), false);
   assert.equal(isInsufficientMaterial(withRow4('...Nn...')), false);
 });
+
+test('black castling, black en passant, and getAllLegalMoves enPassant flag work', () => {
+  const empty = '........';
+  const castleBoard = parse(['r...k..r', empty, empty, empty, empty, empty, empty, '....K...']);
+  const blackCastles = getLegalMovesForPiece(0, 4, castleBoard)
+    .map((m) => m.castle)
+    .filter(Boolean)
+    .sort();
+  assert.deepEqual(blackCastles, ['k', 'q']);
+
+  const epBoard = parse(['....k...', empty, empty, empty, '...pP...', empty, empty, '....K...']);
+  epBoard[4][4].enPassant = true;
+  const allBlack = getAllLegalMoves('b', epBoard);
+  const epMove = allBlack.find((m) => m.fromR === 4 && m.fromC === 3 && m.toR === 5 && m.toC === 4);
+  assert.equal(epMove?.enPassant, true);
+});
