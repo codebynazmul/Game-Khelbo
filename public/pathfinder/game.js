@@ -2648,8 +2648,13 @@ const unlockMenuAudio=()=>{
 document.addEventListener("pointerdown",unlockMenuAudio,{once:true,passive:true});
 document.addEventListener("keydown",unlockMenuAudio,{once:true});
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden) stopMenuAmbient();
-  else if(onMenu() && store.sound && audio?.state==="running") startMenuAmbient();
+  if(document.hidden) {
+    stopMenuAmbient();
+    if(screen==="game") pauseTimer();
+  } else {
+    if(screen==="game") beginTimer();
+    if(onMenu() && store.sound && audio?.state==="running") startMenuAmbient();
+  }
 });
 window.addEventListener("pagehide",()=>{pauseTimer(); stopMenuAmbient();});
 window.addEventListener("pageshow",event=>{
