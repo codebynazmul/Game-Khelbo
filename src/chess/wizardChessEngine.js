@@ -2763,6 +2763,7 @@ export function initWizardChess() {
   });
 
   renderer.domElement.addEventListener('pointerup', (e) => {
+    if (e.button !== 0) return;
     const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moveDist > 6) return;
     if (isAnimatingMove || gameOver) return;
