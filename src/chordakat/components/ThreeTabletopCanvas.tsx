@@ -258,7 +258,10 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
     scene.fog = new THREE.FogExp2(0x140c08, 0.038);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    roomEnv.dispose();
     pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(
@@ -559,10 +562,12 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
+        if (isDisposed) return;
         ([Role.BABU, Role.POLICE, Role.DAKAT, Role.CHOR] as const).forEach((r) => {
           const fresh = createChitFaceTexture(r, maxAniso);
           roleFaceTextures[r].image = fresh.image;
           roleFaceTextures[r].needsUpdate = true;
+          fresh.dispose();
         });
       });
     }
@@ -901,6 +906,9 @@ export const ThreeTabletopCanvas: React.FC<ThreeTabletopCanvasProps> = ({
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointerup', handlePointerUp);
+      envTarget.dispose();
+      alponaTex.dispose();
+      Object.values(roleFaceTextures).forEach((tex) => tex.dispose());
       // Browsers limit open WebGL contexts, so release this one now.
       renderer.forceContextLoss();
       renderer.dispose();

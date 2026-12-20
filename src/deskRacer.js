@@ -74,7 +74,10 @@ export async function initDeskRacer() {
 
   // Subtle 1-time PMREM studio environment so dark metallic/satin surfaces (monitor, BoYata, G915) have crisp reflections
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+  const roomEnvScene = new RoomEnvironment();
+  scene.environment = pmremGenerator.fromScene(roomEnvScene, 0.04).texture;
+  roomEnvScene.dispose();
+  pmremGenerator.dispose();
   scene.environmentIntensity = 0.08;
 
   const composer = new EffectComposer(renderer);
@@ -387,14 +390,23 @@ export async function initDeskRacer() {
     }
   };
 
-  // Helper to free GPU geometry buffers of hidden procedural fallback groups once a GLB replaces them
+  // Helper to free GPU buffers and materials of hidden procedural fallback groups once a GLB replaces them
   function disposeGroupGeometries(group) {
     if (!group) return;
+    const disposedMats = new Set();
     group.traverse((child) => {
-      if (child.isMesh && child.geometry) {
-        child.geometry.dispose();
+      if (child.isMesh) {
+        if (child.geometry) child.geometry.dispose();
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const mat of mats) {
+          if (mat && !disposedMats.has(mat)) {
+            disposedMats.add(mat);
+            mat.dispose();
+          }
+        }
       }
     });
+    group.parent?.remove(group);
   }
 
   // Optional GLB Loader (Hybrid Architecture: seamlessly loads GLBs if/when present)
