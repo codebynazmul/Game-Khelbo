@@ -2430,6 +2430,7 @@ function move(i) {
   if(i===last) return;
   if(!neighbors(last,puzzle.n).includes(i)) return reject("Choose an adjacent tile. Diagonal moves are blocked.",i);
   if(puzzle.tiles[i]==="#") return reject("That tile is blocked. Try another direction.",i);
+  if(i===route.at(-2)) return undoStep();
   if(route.includes(i)) return reject("You already visited that tile. Retrace your last step or use Undo.",i);
   if(lockedFinish(i)) return reject(`Collect all the ${currentKit().items[0].toLowerCase()} checkpoints before reaching the ${currentKit().items[2].toLowerCase()}.`,i);
   route.push(i); hint=-1;
