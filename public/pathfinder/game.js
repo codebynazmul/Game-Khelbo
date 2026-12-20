@@ -2152,7 +2152,7 @@ function show(next) {
       <li>Move toward the previous tile to retrace one step, or press Backspace to undo even around a corner.</li>
       <li>Move along tile edges and visit each tile at most once. Avoid tiles marked with ${currentKit().items[1].toLowerCase()} obstacles.</li>
       <li>Collect all the ${currentKit().items[0].toLowerCase()} checkpoints before reaching the destination.</li>
-      <li>Use Undo to remove your last step, Undo all or Restart to clear the route, or Hint to see a possible next step.</li>
+      <li>Use Undo to remove your last step, Restart to clear the route, or Hint to see a possible next step.</li>
       <li>The countdown starts when a level opens. Finish before it runs out; your best completion time is saved for each level.</li>
     </ol><p class="copy">Earn three stars with a shortest valid route, two within two moves of it, or one for any other valid route. Checkpoints steadily increase as you progress.</p><button class="action" data-go="levels">Choose a level</button></div></section>`;
   }
@@ -2224,7 +2224,6 @@ function show(next) {
         </div>
         <div class="controls">
           <button id="undo" class="secondary"><span aria-hidden="true">↶</span>Undo</button>
-          <button id="undo-all" class="secondary"><span aria-hidden="true">⟲</span>Undo all</button>
           <button id="hint" class="secondary"><span aria-hidden="true">✦</span>Hint</button>
           <button id="restart" class="secondary"><span aria-hidden="true">↺</span>Restart</button>
         </div>
@@ -2322,7 +2321,6 @@ function refresh() {
   document.querySelector("#moves").textContent=route.length-1;
   renderTimer();
   document.querySelector("#undo").disabled=route.length===1;
-  document.querySelector("#undo-all").disabled=route.length===1;
   document.querySelector("#restart").disabled=route.length===1;
   const left=puzzle.checkpoints.filter(i=>!route.includes(i)).length;
   renderCollected();
@@ -2545,10 +2543,6 @@ document.addEventListener("click",event=>{
   if(btn.id==="undo" && route.length>1) {
     undoStep();
     if(btn.disabled) document.querySelector('.cell[tabindex="0"]').focus();
-  }
-  if(btn.id==="undo-all" && route.length>1) {
-    route=[puzzle.start]; hint=-1; refresh(); playEffect("restart");
-    document.querySelector('.cell[tabindex="0"]').focus();
   }
   if(btn.id==="restart") {
     route=[puzzle.start]; hint=-1; refresh(); playEffect("restart"); document.querySelector('.cell[tabindex="0"]').focus();
