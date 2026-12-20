@@ -1464,11 +1464,17 @@ const chapterSize = 10;
 const storageKey = "pathfinder-web-v1";
 const main = document.querySelector("#main");
 const mast = document.querySelector(".mast");
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 let store = {stars:{},daily:{},sound:true,contrast:false,bestTimes:{}};
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved) store = {...store,...saved};
+  if (isPlainObject(saved)) store = {...store,...saved};
 } catch {}
+if (!isPlainObject(store.stars)) store.stars = {};
+if (!isPlainObject(store.daily)) store.daily = {};
+if (!isPlainObject(store.bestTimes)) store.bestTimes = {};
+store.sound = typeof store.sound === "boolean" ? store.sound : true;
+store.contrast = Boolean(store.contrast);
 const kits = {
   turtle:  {name:"Turtle",  at:0,  items:["Diamond","Hill","Portal"], terrain:"Sandy ground"},
   penguin: {name:"Penguin", at:0,  items:["Fish","Iceberg","Igloo"], terrain:"Snow"},
@@ -1753,7 +1759,8 @@ function solution(board, prefix, maxStates=Infinity) {
   const paths=expertPaths.get(board.tiles);
   if(paths){
     const path=paths.find(route=>prefix.every((cell,i)=>route[i]===cell));
-    return path ? path.slice(prefix.length-1) : null;
+    if(path) return path.slice(prefix.length-1);
+    maxStates=Math.min(maxStates,4000);
   }
   const last = prefix.at(-1);
   const visited = prefix.reduce((mask,i)=>mask|(1n<<BigInt(i)),0n);
@@ -1771,7 +1778,7 @@ function solution(board, prefix, maxStates=Infinity) {
       const bit=1n<<BigInt(next);
       if (board.tiles[next]==="#" || (state.visited&bit)) continue;
       const mask=state.visited|bit;
-      const key=mask*64n+BigInt(next);
+      const key=(mask<<7n)|BigInt(next);
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push({path:[...state.path,next],visited:mask});
@@ -2145,7 +2152,7 @@ function show(next) {
       <li>Move toward the previous tile to retrace one step, or press Backspace to undo even around a corner.</li>
       <li>Move along tile edges and visit each tile at most once. Avoid tiles marked with ${currentKit().items[1].toLowerCase()} obstacles.</li>
       <li>Collect all the ${currentKit().items[0].toLowerCase()} checkpoints before reaching the destination.</li>
-      <li>Use Undo to remove your last step, Undo all or Restart to clear the route, or Hint to see a possible next step.</li>
+      <li>Use Undo to remove your last step, Restart to clear the route, or Hint to see a possible next step.</li>
       <li>The countdown starts when a level opens. Finish before it runs out; your best completion time is saved for each level.</li>
     </ol><p class="copy">Earn three stars with a shortest valid route, two within two moves of it, or one for any other valid route. Checkpoints steadily increase as you progress.</p><button class="action" data-go="levels">Choose a level</button></div></section>`;
   }
@@ -2217,7 +2224,6 @@ function show(next) {
         </div>
         <div class="controls">
           <button id="undo" class="secondary"><span aria-hidden="true">↶</span>Undo</button>
-          <button id="undo-all" class="secondary"><span aria-hidden="true">⟲</span>Undo all</button>
           <button id="hint" class="secondary"><span aria-hidden="true">✦</span>Hint</button>
           <button id="restart" class="secondary"><span aria-hidden="true">↺</span>Restart</button>
         </div>
@@ -2315,7 +2321,6 @@ function refresh() {
   document.querySelector("#moves").textContent=route.length-1;
   renderTimer();
   document.querySelector("#undo").disabled=route.length===1;
-  document.querySelector("#undo-all").disabled=route.length===1;
   document.querySelector("#restart").disabled=route.length===1;
   const left=puzzle.checkpoints.filter(i=>!route.includes(i)).length;
   renderCollected();
@@ -2430,10 +2435,10 @@ function move(i) {
   if(i===last) return;
   if(!neighbors(last,puzzle.n).includes(i)) return reject("Choose an adjacent tile. Diagonal moves are blocked.",i);
   if(puzzle.tiles[i]==="#") return reject("That tile is blocked. Try another direction.",i);
+  if(i===route.at(-2)) return undoStep();
   if(route.includes(i)) return reject("You already visited that tile. Retrace your last step or use Undo.",i);
   if(lockedFinish(i)) return reject(`Collect all the ${currentKit().items[0].toLowerCase()} checkpoints before reaching the ${currentKit().items[2].toLowerCase()}.`,i);
   route.push(i); hint=-1;
-  if(i===puzzle.end) return complete();
   if(i===puzzle.end) {
     if(remainingTime()<=0) return expireLevel();
     pauseTimer();
@@ -2539,10 +2544,6 @@ document.addEventListener("click",event=>{
     undoStep();
     if(btn.disabled) document.querySelector('.cell[tabindex="0"]').focus();
   }
-  if(btn.id==="undo-all" && route.length>1) {
-    route=[puzzle.start]; hint=-1; refresh(); playEffect("restart");
-    document.querySelector('.cell[tabindex="0"]').focus();
-  }
   if(btn.id==="restart") {
     route=[puzzle.start]; hint=-1; refresh(); playEffect("restart"); document.querySelector('.cell[tabindex="0"]').focus();
   }
@@ -2550,7 +2551,10 @@ document.addEventListener("click",event=>{
     const path=solution(puzzle,route);
     hint=path?.[1]??-1; refresh();
     playEffect(path?"hint":"invalid");
-    updateStatus(path?"Try the outlined tile in row "+(Math.floor(hint/puzzle.n)+1)+", column "+(hint%puzzle.n+1)+".":"This route is stuck. Undo a move or restart.",!path);
+    const stuckMsg=expertPaths.has(puzzle.tiles)
+      ? "Off the shortest trail. Undo a step for a hint."
+      : "This route is stuck. Undo a move or restart.";
+    updateStatus(path?"Try the outlined tile in row "+(Math.floor(hint/puzzle.n)+1)+", column "+(hint%puzzle.n+1)+".":stuckMsg,!path);
   }
 });
 main.addEventListener("pointerdown",event=>{
@@ -2642,8 +2646,13 @@ const unlockMenuAudio=()=>{
 document.addEventListener("pointerdown",unlockMenuAudio,{once:true,passive:true});
 document.addEventListener("keydown",unlockMenuAudio,{once:true});
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden) stopMenuAmbient();
-  else if(onMenu() && store.sound && audio?.state==="running") startMenuAmbient();
+  if(document.hidden) {
+    stopMenuAmbient();
+    if(screen==="game") pauseTimer();
+  } else {
+    if(screen==="game") beginTimer();
+    if(onMenu() && store.sound && audio?.state==="running") startMenuAmbient();
+  }
 });
 window.addEventListener("pagehide",()=>{pauseTimer(); stopMenuAmbient();});
 window.addEventListener("pageshow",event=>{
