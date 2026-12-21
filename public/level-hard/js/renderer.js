@@ -34,6 +34,7 @@
   function createRenderer(canvas) {
     const ctx = canvas.getContext('2d');
     const skylineCache = new Map();
+    const skyGradCache = new Map();
 
     function getSkylines(chIdx) {
       if (skylineCache.has(chIdx)) return skylineCache.get(chIdx);
@@ -46,12 +47,20 @@
       return data;
     }
 
+    function getSkyGradient(pal, chIdx) {
+      let grad = skyGradCache.get(chIdx);
+      if (!grad) {
+        grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, pal.skyTop);
+        grad.addColorStop(0.55, pal.skyMid);
+        grad.addColorStop(1, pal.skyBottom);
+        skyGradCache.set(chIdx, grad);
+      }
+      return grad;
+    }
+
     function drawSkyAndCity(pal, chIdx, runnerX, worldTime) {
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, pal.skyTop);
-      grad.addColorStop(0.55, pal.skyMid);
-      grad.addColorStop(1, pal.skyBottom);
-      ctx.fillStyle = grad;
+      ctx.fillStyle = getSkyGradient(pal, chIdx);
       ctx.fillRect(0, 0, W, H);
 
       // Subtle stars in upper sky
@@ -494,7 +503,7 @@
       const lvl = s.level;
       if (!lvl || !chapter) return;
 
-      syncBackingResolution();
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.imageSmoothingEnabled = false;
       const pal = chapter.palette;
       const alpha = typeof engine.getRenderAlpha === 'function' ? engine.getRenderAlpha() : 1;
@@ -519,7 +528,9 @@
       drawParticles(s.particles, alpha);
     }
 
-    return { render };
+    syncBackingResolution();
+
+    return { render, resize: syncBackingResolution };
   }
 
   return { createRenderer };

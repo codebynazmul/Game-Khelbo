@@ -484,11 +484,54 @@ html, body {
   margin-top: 6px;
 }
 
-.game-hint-bar {
+.touch-controls {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 52px;
+  z-index: 3;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch-group {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 20px;
-  color: var(--muted);
-  font-size: 0.84rem;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.touch-btn {
+  min-width: 58px;
+  min-height: 58px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(10, 13, 20, 0.72);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 800;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active,
+.touch-btn.is-pressed {
+  background: rgba(255, 87, 51, 0.82);
+  border-color: var(--accent);
+  color: #0d1017;
+}
+
+.touch-btn-jump {
+  min-width: 82px;
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
 }

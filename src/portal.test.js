@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import vm from 'node:vm';
 
 const rootUrl = new URL('..', import.meta.url);
 const readRepo = (rel) => readFileSync(new URL(rel, rootUrl), 'utf8');
@@ -63,4 +64,40 @@ test('Moto Rush guards AudioContext creation and zero-size resize()', () => {
     /function Fp\(\)\{if\(!innerWidth\|\|!innerHeight\)return;/,
     'Fp() must return early when viewport width or height is zero'
   );
+});
+
+test('Level Hard assets exist and pausing during death does not double-count deaths', () => {
+  const html = readRepo('public/level-hard/index.html');
+  const refs = [
+    ...html.matchAll(/<script[^>]+src="([^"]+)"/g),
+    ...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g),
+  ].map((m) => m[1]);
+
+  assert.ok(refs.length >= 7, `expected Level Hard stylesheet and scripts, found ${refs.length}`);
+  for (const ref of refs) {
+    const assetUrl = new URL(`public/level-hard/${ref}`, rootUrl);
+    assert.ok(existsSync(assetUrl), `missing public/level-hard/${ref}`);
+    assert.ok(statSync(assetUrl).size > 0, `empty public/level-hard/${ref}`);
+  }
+
+  const sandbox = { globalThis: {} };
+  vm.runInNewContext(readRepo('public/level-hard/js/levels.js'), sandbox);
+  vm.runInNewContext(readRepo('public/level-hard/js/engine.js'), sandbox);
+  const { LEVELS, createEngine, DEATH_DELAY_TICKS } = sandbox.globalThis.LevelHard;
+
+  const engine = createEngine(LEVELS[0]);
+  engine.state.runner.x = 120;
+  engine.state.runner.y = 290;
+  engine.stepTick();
+  assert.equal(engine.state.status, 'dying');
+  assert.equal(engine.state.deaths, 1);
+
+  engine.pause(false);
+  assert.equal(engine.state.status, 'paused');
+  engine.resume();
+  assert.equal(engine.state.status, 'dying');
+
+  for (let i = 0; i < DEATH_DELAY_TICKS + 2; i++) engine.stepTick();
+  assert.equal(engine.state.status, 'playing');
+  assert.equal(engine.state.deaths, 1);
 });

@@ -45,6 +45,9 @@
   const hudLevelEl = document.getElementById('hud-level');
   const hudDeathsEl = document.getElementById('hud-deaths');
   const hudTimeEl = document.getElementById('hud-time');
+  const touchLeftBtn = document.getElementById('touch-left-btn');
+  const touchRightBtn = document.getElementById('touch-right-btn');
+  const touchJumpBtn = document.getElementById('touch-jump-btn');
   let lastHudLevel = '';
   let lastHudDeaths = '';
   let lastHudTime = '';
@@ -56,8 +59,9 @@
   let rafId = null;
   let lastFrameTime = null;
 
-  // Track individual movement keys so releasing one doesn't kill the opposite/alternate key
+  // Track individual movement keys and touch controls so releasing one doesn't kill another
   const heldKeys = new Set();
+  const heldTouch = new Set();
 
   function syncMuteUI() {
     const muted = audio.isMuted();
@@ -76,15 +80,46 @@
   }
 
   function syncInputFromKeys() {
-    const left = heldKeys.has('ArrowLeft') || heldKeys.has('KeyA');
-    const right = heldKeys.has('ArrowRight') || heldKeys.has('KeyD');
-    const jump = heldKeys.has('Space') || heldKeys.has('KeyW') || heldKeys.has('ArrowUp');
+    const left = heldKeys.has('ArrowLeft') || heldKeys.has('KeyA') || heldTouch.has('left');
+    const right = heldKeys.has('ArrowRight') || heldKeys.has('KeyD') || heldTouch.has('right');
+    const jump = heldKeys.has('Space') || heldKeys.has('KeyW') || heldKeys.has('ArrowUp') || heldTouch.has('jump');
     engine.setInput({ left, right, jump });
   }
 
   function clearHeldKeys() {
     heldKeys.clear();
+    heldTouch.clear();
+    [touchLeftBtn, touchRightBtn, touchJumpBtn].forEach((btn) => {
+      if (btn) btn.classList.remove('is-pressed');
+    });
     engine.clearInputs();
+  }
+
+  function bindTouchButton(btn, control) {
+    if (!btn) return;
+    const press = (ev) => {
+      ev.preventDefault();
+      audio.unlock();
+      if (typeof btn.setPointerCapture === 'function') {
+        try { btn.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
+      heldTouch.add(control);
+      btn.classList.add('is-pressed');
+      if (engine.state.status === 'playing' || engine.state.status === 'dying') {
+        syncInputFromKeys();
+      }
+    };
+    const release = (ev) => {
+      if (!heldTouch.has(control)) return;
+      ev.preventDefault();
+      heldTouch.delete(control);
+      btn.classList.remove('is-pressed');
+      syncInputFromKeys();
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
   }
 
   function renderMenu() {
@@ -183,6 +218,7 @@
       clearTransitionTimer = null;
     }
     clearHeldKeys();
+    stopLoop();
     view = 'menu';
     menuScreen.hidden = false;
     gameScreen.hidden = true;
@@ -211,8 +247,9 @@
     gameScreen.hidden = false;
     pauseOverlay.hidden = true;
     completeOverlay.hidden = true;
-    lastFrameTime = performance.now();
+    renderer.resize();
     renderFrame();
+    startLoop();
   }
 
   function handleLevelClear() {
@@ -222,6 +259,7 @@
         clearTransitionTimer = null;
         if (view === 'game') {
           clearHeldKeys();
+          stopLoop();
           completeOverlay.hidden = false;
           replay100Btn.focus();
         }
@@ -242,9 +280,12 @@
     pauseOverlay.hidden = !paused;
     gamePauseBtn.textContent = paused ? 'Resume (Esc)' : 'Pause (Esc)';
     if (paused) {
+      stopLoop();
       const ch = getChapterForLevel(currentLevelId);
       pauseLevelLabel.textContent = `${String(currentLevelId).padStart(2, '0')} / ${ch.name.toUpperCase()}`;
       resumeBtn.focus();
+    } else if (view === 'game' && completeOverlay.hidden) {
+      startLoop();
     }
   }
 
@@ -270,15 +311,30 @@
     }
   }
 
+  function startLoop() {
+    if (rafId !== null) return;
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function loop(now) {
+    if (view !== 'game' || engine.state.status === 'paused') {
+      rafId = null;
+      return;
+    }
     if (lastFrameTime === null) lastFrameTime = now;
     const dt = (now - lastFrameTime) / 1000;
     lastFrameTime = now;
 
-    if (view === 'game' && engine.state.status !== 'paused') {
-      engine.stepFrame(dt);
-      renderFrame();
-    }
+    engine.stepFrame(dt);
+    renderFrame();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -287,28 +343,39 @@
 
   window.addEventListener('keydown', (ev) => {
     if (view !== 'game') return;
+
+    const modalOpen = !pauseOverlay.hidden || !completeOverlay.hidden;
+    if (modalOpen) {
+      if (ev.code === 'Escape' && !ev.repeat) {
+        ev.preventDefault();
+        if (!completeOverlay.hidden) {
+          showMenu();
+        } else {
+          engine.togglePause();
+          syncPauseOverlay();
+        }
+      } else if (ev.code === 'KeyR' && !ev.repeat && completeOverlay.hidden) {
+        ev.preventDefault();
+        engine.restartByKey();
+        syncPauseOverlay();
+        renderFrame();
+      }
+      return;
+    }
+
     if (GAME_KEYS.has(ev.code)) {
       ev.preventDefault();
     }
     audio.unlock();
 
     if (ev.code === 'Escape' && !ev.repeat) {
-      if (!completeOverlay.hidden) {
-        showMenu();
-        return;
-      }
       engine.togglePause();
       syncPauseOverlay();
       return;
     }
 
-    if (ev.code === 'KeyR' && !ev.repeat && completeOverlay.hidden) {
-      if (engine.state.status === 'paused') {
-        engine.restartByKey();
-        syncPauseOverlay();
-      } else {
-        engine.restartByKey();
-      }
+    if (ev.code === 'KeyR' && !ev.repeat) {
+      engine.restartByKey();
       renderFrame();
       return;
     }
@@ -330,18 +397,16 @@
 
   // FR-09: Losing focus pauses play and clears held movement keys
   window.addEventListener('blur', () => {
+    clearHeldKeys();
     if (view === 'game' && (engine.state.status === 'playing' || engine.state.status === 'dying')) {
-      heldKeys.clear();
       engine.pause(true);
       syncPauseOverlay();
-    } else {
-      heldKeys.clear();
     }
   });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && view === 'game' && (engine.state.status === 'playing' || engine.state.status === 'dying')) {
-      heldKeys.clear();
+      clearHeldKeys();
       engine.pause(true);
       syncPauseOverlay();
     }
@@ -369,16 +434,22 @@
   backMenuBtn.addEventListener('click', showMenu);
   replay100Btn.addEventListener('click', () => startLevel(100));
   completeMenuBtn.addEventListener('click', showMenu);
+  bindTouchButton(touchLeftBtn, 'left');
+  bindTouchButton(touchRightBtn, 'right');
+  bindTouchButton(touchJumpBtn, 'jump');
 
   // Boot
   storage.load();
   syncMuteUI();
   selectedChapterIdx = getChapterForLevel(storage.getState().highestUnlocked).index;
   renderMenu();
-  lastFrameTime = performance.now();
-  rafId = requestAnimationFrame(loop);
 
-  window.addEventListener('beforeunload', () => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
+  window.addEventListener('resize', () => {
+    if (view === 'game') {
+      renderer.resize();
+      renderFrame();
+    }
   });
+
+  window.addEventListener('beforeunload', stopLoop);
 })();
