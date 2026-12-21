@@ -50,6 +50,7 @@
 
   function createEngine(levelData, callbacks) {
     const emit = (callbacks && callbacks.onEvent) || function () {};
+    let pausedFrom = 'playing';
 
     const state = {
       level: null,
@@ -148,6 +149,7 @@
       if (!preserveAccumulator) state.accumulator = 0;
       state.deathTimerTicks = 0;
       state.status = 'playing';
+      pausedFrom = 'playing';
       state.standingPlatformIdx = -1;
       state.requireJumpRelease = !!state.input.jump;
       state.particles = [];
@@ -200,6 +202,7 @@
     function pause(shouldClearKeys) {
       if (shouldClearKeys) clearInputs();
       if (state.status === 'playing' || state.status === 'dying') {
+        pausedFrom = state.status;
         state.status = 'paused';
         emit('pause');
       }
@@ -207,7 +210,7 @@
 
     function resume() {
       if (state.status === 'paused') {
-        state.status = 'playing';
+        state.status = pausedFrom;
         state.accumulator = 0;
         emit('resume');
       }
