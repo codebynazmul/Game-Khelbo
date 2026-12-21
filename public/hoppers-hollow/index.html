@@ -393,7 +393,7 @@ function tick(dt){
 
 let cliffs,homeLayout;
 function resize(){
- const ratio=main.clientWidth/max(1,main.clientHeight);
+ const ratio=max(1,main.clientWidth)/max(1,main.clientHeight);
  portrait=ratio<1.05;
  const playing=['play','pause','win','lost'].includes(mode)||mode==='guide'&&back==='pause';
  const baseH=playing?270:360,minW=playing?294:360;
