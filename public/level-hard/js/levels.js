@@ -233,18 +233,11 @@
     },
   ];
 
-  function pitSpikes(startX, endX, y) {
-    const out = [];
-    const w = endX - startX;
-    if (w > 0) {
-      out.push({ x: startX, y: y - 10, w, h: 10 });
-    }
-    return out;
-  }
-
   function addFloorPit(platforms, spikes, startX, endX, pitY) {
     platforms.push({ x: startX, y: pitY, w: endX - startX, h: 360 - pitY });
-    spikes.push(...pitSpikes(startX, endX, pitY));
+    if (endX > startX) {
+      spikes.push({ x: startX, y: pitY - 10, w: endX - startX, h: 10 });
+    }
   }
 
   // Exact Level 1 ("First Drop") layout matching SRS p.2 & p.4
