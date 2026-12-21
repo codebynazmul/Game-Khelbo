@@ -3773,6 +3773,15 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
   transform: translateY(-50%);
 }
 
+/* Keep HOME clear of centered mobile modals in Hopper's Hollow and Moto Rush. */
+#hoppers-hollow-stage .buildcity-home-btn,
+#moto-rush-stage .buildcity-home-btn {
+  left: auto;
+  right: 12px;
+  top: 64px;
+  transform: none;
+}
+
 .dune-rover-card-art {
   background: linear-gradient(180deg, #f4a460 0%, #d2691e 55%, #8b4513 100%);
 }
