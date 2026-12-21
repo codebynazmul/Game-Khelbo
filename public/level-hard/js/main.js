@@ -287,28 +287,39 @@
 
   window.addEventListener('keydown', (ev) => {
     if (view !== 'game') return;
+
+    const modalOpen = !pauseOverlay.hidden || !completeOverlay.hidden;
+    if (modalOpen) {
+      if (ev.code === 'Escape' && !ev.repeat) {
+        ev.preventDefault();
+        if (!completeOverlay.hidden) {
+          showMenu();
+        } else {
+          engine.togglePause();
+          syncPauseOverlay();
+        }
+      } else if (ev.code === 'KeyR' && !ev.repeat && completeOverlay.hidden) {
+        ev.preventDefault();
+        engine.restartByKey();
+        syncPauseOverlay();
+        renderFrame();
+      }
+      return;
+    }
+
     if (GAME_KEYS.has(ev.code)) {
       ev.preventDefault();
     }
     audio.unlock();
 
     if (ev.code === 'Escape' && !ev.repeat) {
-      if (!completeOverlay.hidden) {
-        showMenu();
-        return;
-      }
       engine.togglePause();
       syncPauseOverlay();
       return;
     }
 
-    if (ev.code === 'KeyR' && !ev.repeat && completeOverlay.hidden) {
-      if (engine.state.status === 'paused') {
-        engine.restartByKey();
-        syncPauseOverlay();
-      } else {
-        engine.restartByKey();
-      }
+    if (ev.code === 'KeyR' && !ev.repeat) {
+      engine.restartByKey();
       renderFrame();
       return;
     }
