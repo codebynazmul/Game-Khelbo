@@ -218,6 +218,7 @@
       clearTransitionTimer = null;
     }
     clearHeldKeys();
+    stopLoop();
     view = 'menu';
     menuScreen.hidden = false;
     gameScreen.hidden = true;
@@ -247,8 +248,8 @@
     pauseOverlay.hidden = true;
     completeOverlay.hidden = true;
     renderer.resize();
-    lastFrameTime = performance.now();
     renderFrame();
+    startLoop();
   }
 
   function handleLevelClear() {
@@ -258,6 +259,7 @@
         clearTransitionTimer = null;
         if (view === 'game') {
           clearHeldKeys();
+          stopLoop();
           completeOverlay.hidden = false;
           replay100Btn.focus();
         }
@@ -278,9 +280,12 @@
     pauseOverlay.hidden = !paused;
     gamePauseBtn.textContent = paused ? 'Resume (Esc)' : 'Pause (Esc)';
     if (paused) {
+      stopLoop();
       const ch = getChapterForLevel(currentLevelId);
       pauseLevelLabel.textContent = `${String(currentLevelId).padStart(2, '0')} / ${ch.name.toUpperCase()}`;
       resumeBtn.focus();
+    } else if (view === 'game' && completeOverlay.hidden) {
+      startLoop();
     }
   }
 
@@ -306,15 +311,30 @@
     }
   }
 
+  function startLoop() {
+    if (rafId !== null) return;
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function loop(now) {
+    if (view !== 'game' || engine.state.status === 'paused') {
+      rafId = null;
+      return;
+    }
     if (lastFrameTime === null) lastFrameTime = now;
     const dt = (now - lastFrameTime) / 1000;
     lastFrameTime = now;
 
-    if (view === 'game' && engine.state.status !== 'paused') {
-      engine.stepFrame(dt);
-      renderFrame();
-    }
+    engine.stepFrame(dt);
+    renderFrame();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -423,8 +443,6 @@
   syncMuteUI();
   selectedChapterIdx = getChapterForLevel(storage.getState().highestUnlocked).index;
   renderMenu();
-  lastFrameTime = performance.now();
-  rafId = requestAnimationFrame(loop);
 
   window.addEventListener('resize', () => {
     if (view === 'game') {
@@ -433,7 +451,5 @@
     }
   });
 
-  window.addEventListener('beforeunload', () => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
-  });
+  window.addEventListener('beforeunload', stopLoop);
 })();
