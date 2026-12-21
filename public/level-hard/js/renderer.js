@@ -494,7 +494,7 @@
       const lvl = s.level;
       if (!lvl || !chapter) return;
 
-      syncBackingResolution();
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.imageSmoothingEnabled = false;
       const pal = chapter.palette;
       const alpha = typeof engine.getRenderAlpha === 'function' ? engine.getRenderAlpha() : 1;
@@ -519,7 +519,9 @@
       drawParticles(s.particles, alpha);
     }
 
-    return { render };
+    syncBackingResolution();
+
+    return { render, resize: syncBackingResolution };
   }
 
   return { createRenderer };

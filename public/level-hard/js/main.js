@@ -246,6 +246,7 @@
     gameScreen.hidden = false;
     pauseOverlay.hidden = true;
     completeOverlay.hidden = true;
+    renderer.resize();
     lastFrameTime = performance.now();
     renderFrame();
   }
@@ -424,6 +425,13 @@
   renderMenu();
   lastFrameTime = performance.now();
   rafId = requestAnimationFrame(loop);
+
+  window.addEventListener('resize', () => {
+    if (view === 'game') {
+      renderer.resize();
+      renderFrame();
+    }
+  });
 
   window.addEventListener('beforeunload', () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
