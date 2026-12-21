@@ -224,24 +224,18 @@
       }
     }
 
-    function collectSolidRects() {
-      const solids = [];
+    function forEachSolid(fn) {
       const plats = state.level.platforms || [];
       for (let i = 0; i < plats.length; i++) {
-        const p = plats[i];
-        solids.push({ x: p.x, y: p.y, w: p.w, h: p.h, kind: 'platform', idx: i });
+        fn(plats[i], 'platform', i);
       }
       for (let i = 0; i < state.crumbleStates.length; i++) {
         const c = state.crumbleStates[i];
-        if (c.state !== 'gone') {
-          solids.push({ x: c.x, y: c.y, w: c.w, h: c.h, kind: 'crumble', idx: i });
-        }
+        if (c.state !== 'gone') fn(c, 'crumble', i);
       }
       for (let i = 0; i < state.movingPlatforms.length; i++) {
-        const mp = state.movingPlatforms[i];
-        solids.push({ x: mp.x, y: mp.y, w: mp.w, h: mp.h, kind: 'moving', idx: i });
+        fn(state.movingPlatforms[i], 'moving', i);
       }
-      return solids;
     }
 
     function updateParticles(dt) {
@@ -462,14 +456,12 @@
 
       // 6. Gravity & axis-separated AABB resolution
       r.vy += GRAVITY * FIXED_DT;
-      const solids = collectSolidRects();
 
       // Move X
       r.x += r.vx * FIXED_DT;
       if (r.x < 0) r.x = 0;
       if (r.x + RUNNER_W > LOGICAL_W) r.x = LOGICAL_W - RUNNER_W;
-      for (let i = 0; i < solids.length; i++) {
-        const s = solids[i];
+      forEachSolid((s) => {
         if (aabbOverlap(r.x, r.y, RUNNER_W, RUNNER_H, s.x, s.y, s.w, s.h)) {
           if (r.vx > 0) {
             r.x = s.x - RUNNER_W;
@@ -477,28 +469,29 @@
             r.x = s.x + s.w;
           }
         }
-      }
+      });
 
       // Move Y
       r.y += r.vy * FIXED_DT;
-      let landedSolid = null;
+      let landedKind = null;
+      let landedIdx = -1;
       let onGroundNow = false;
       let standingMovingIdx = -1;
-      for (let i = 0; i < solids.length; i++) {
-        const s = solids[i];
+      forEachSolid((s, kind, idx) => {
         if (aabbOverlap(r.x, r.y, RUNNER_W, RUNNER_H, s.x, s.y, s.w, s.h)) {
           if (r.vy >= 0) {
             r.y = s.y - RUNNER_H;
             r.vy = 0;
             onGroundNow = true;
-            landedSolid = s;
-            if (s.kind === 'moving') standingMovingIdx = s.idx;
+            landedKind = kind;
+            landedIdx = idx;
+            if (kind === 'moving') standingMovingIdx = idx;
           } else if (r.vy < 0) {
             r.y = s.y + s.h;
             r.vy = 0;
           }
         }
-      }
+      });
 
       r.onGround = onGroundNow;
       state.standingPlatformIdx = standingMovingIdx;
@@ -508,8 +501,8 @@
       }
 
       // Trigger crumbling tile when standing on it (first landing starts countdown)
-      if (onGroundNow && landedSolid && landedSolid.kind === 'crumble') {
-        const c = state.crumbleStates[landedSolid.idx];
+      if (onGroundNow && landedKind === 'crumble') {
+        const c = state.crumbleStates[landedIdx];
         if (c && c.state === 'intact') {
           c.state = 'shaking';
           c.timer = (c.warnMs || 150) / 1000;
