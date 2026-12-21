@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level Hard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- MENU / LEVEL SELECT SCREEN -->
+    <main id="menu-screen" class="screen menu-screen" aria-label="Level Hard menu">
+      <header class="menu-header">
+        <div class="brand">
+          <h1 class="brand-title">LEVEL <span class="brand-accent">HARD</span></h1>
+          <p class="brand-sub">10 chapters &middot; 100 precision platformer levels</p>
+        </div>
+        <div class="menu-controls" aria-label="Audio controls">
+          <button id="menu-mute-btn" type="button" class="ctrl-btn" aria-pressed="false">
+            Sound: On
+          </button>
+        </div>
+      </header>
+
+      <div id="storage-notice" class="storage-notice" role="status" hidden>
+        Progress saved for this session only.
+      </div>
+
+      <section class="hero-strip">
+        <div class="hero-actions">
+          <button id="play-primary-btn" type="button" class="primary-btn">
+            Play Level 01
+          </button>
+          <div class="progress-summary">
+            <span id="cleared-readout" class="cleared-readout">0 OF 100 CLEARED</span>
+            <span id="campaign-badge" class="campaign-badge" hidden>Campaign Complete</span>
+          </div>
+        </div>
+
+        <div class="controls-legend" aria-label="Keyboard controls">
+          <div class="key-group">
+            <span class="key-cap">A</span><span class="key-cap">&larr;</span>
+            <span class="key-label">Left</span>
+          </div>
+          <div class="key-group">
+            <span class="key-cap">D</span><span class="key-cap">&rarr;</span>
+            <span class="key-label">Right</span>
+          </div>
+          <div class="key-group">
+            <span class="key-cap">Space</span><span class="key-cap">W</span><span class="key-cap">&uarr;</span>
+            <span class="key-label">Jump (hold repeats)</span>
+          </div>
+          <div class="key-group">
+            <span class="key-cap">R</span>
+            <span class="key-label">Restart</span>
+          </div>
+          <div class="key-group">
+            <span class="key-cap">Esc</span>
+            <span class="key-label">Pause</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapters-section" aria-label="Chapters">
+        <div id="chapter-tabs" class="chapter-tabs" role="tablist" aria-label="Chapters"></div>
+      </section>
+
+      <section class="level-grid-panel" aria-label="Level selection">
+        <div class="panel-header">
+          <h2 id="chapter-heading" class="chapter-heading">01 / FIRST DROP</h2>
+          <p id="chapter-desc" class="chapter-desc"></p>
+        </div>
+        <div id="level-grid" class="level-grid" role="grid" aria-label="Levels in selected chapter"></div>
+      </section>
+    </main>
+
+    <!-- GAMEPLAY SCREEN -->
+    <main id="game-screen" class="screen game-screen" hidden aria-label="Gameplay">
+      <div class="game-topbar">
+        <button id="game-pause-btn" type="button" class="ctrl-btn">Pause (Esc)</button>
+        <button id="game-mute-btn" type="button" class="ctrl-btn" aria-pressed="false">Sound: On</button>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="game-canvas" width="640" height="360" aria-label="Level Hard game canvas"></canvas>
+
+        <!-- Crisp native-resolution HUD overlay -->
+        <div class="hud-layer" aria-live="off">
+          <div id="hud-level" class="hud-pill hud-left">01 / FIRST DROP</div>
+          <div class="hud-pill hud-right">
+            <span class="hud-deaths-wrap">DEATHS <span id="hud-deaths" class="hud-deaths-num">00</span></span>
+            <span id="hud-time" class="hud-time">00.00 s</span>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+          <div class="overlay-card">
+            <h2 id="pause-title" class="overlay-title">Paused</h2>
+            <p id="pause-level-label" class="overlay-sub">01 / FIRST DROP</p>
+            <div class="overlay-actions">
+              <button id="resume-btn" type="button" class="primary-btn">Resume (Esc)</button>
+              <button id="restart-btn" type="button" class="ctrl-btn">Restart (R)</button>
+              <button id="pause-mute-btn" type="button" class="ctrl-btn" aria-pressed="false">Sound: On</button>
+              <button id="back-menu-btn" type="button" class="ctrl-btn">Level Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campaign Complete Overlay -->
+        <div id="complete-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="complete-title" hidden>
+          <div class="overlay-card">
+            <h2 id="complete-title" class="overlay-title">Campaign Complete</h2>
+            <p class="overlay-sub">All 100 levels cleared.</p>
+            <div class="overlay-actions">
+              <button id="replay-100-btn" type="button" class="primary-btn">Replay Level 100</button>
+              <button id="complete-menu-btn" type="button" class="ctrl-btn">Level Select</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

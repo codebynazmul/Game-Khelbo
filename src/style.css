@@ -3793,3 +3793,15 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
 .moto-rush-card-art {
   background: linear-gradient(180deg, #c94b3b 0%, #3d1428 100%);
 }
+
+.level-hard-card-art {
+  background: linear-gradient(180deg, #b83b24 0%, #1c2330 62%, #0d1017 100%);
+}
+
+/* Keep HOME clear of Level Hard's top HUD, centered modal, and bottom-right controls. */
+#level-hard-stage .buildcity-home-btn {
+  left: 12px;
+  bottom: 10px;
+  top: auto;
+  transform: none;
+}
