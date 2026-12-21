@@ -391,9 +391,9 @@ function tick(dt){
 }
 
 
-let cliffs,homeLayout;
+let cliffs,cliffsKey='',homeLayout;
 function resize(){
- const ratio=main.clientWidth/max(1,main.clientHeight);
+ const ratio=max(1,main.clientWidth)/max(1,main.clientHeight);
  portrait=ratio<1.05;
  const playing=['play','pause','win','lost'].includes(mode)||mode==='guide'&&back==='pause';
  const baseH=playing?270:360,minW=playing?294:360;
@@ -401,8 +401,11 @@ function resize(){
  W=round(H*ratio);C=round(W/2);
  canvas.width=W;canvas.height=H;c.imageSmoothingEnabled=false;
  homeLayout={logoY:round(H*(portrait&&H>504?.165:.13)),ls:min(1,(W-18)/360,H/330),floor:round(H*(portrait&&H>504?.81:.835))};
- const depth=max(120,round(.21*H));
- cliffs=[grassBlock(round(W*.32)+8,depth,32),grassBlock(round(W*.275)+8,depth,73)];
+ if(!playing&&cliffsKey!==W+','+H){
+  cliffsKey=W+','+H;
+  const depth=max(120,round(.21*H));
+  cliffs=[grassBlock(round(W*.32)+8,depth,32),grassBlock(round(W*.275)+8,depth,73)];
+ }
  hover='';rebuild();
 }
 function background(im,pan=.5){

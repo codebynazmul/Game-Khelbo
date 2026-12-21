@@ -195,14 +195,10 @@ function setupWizardChessMobileSheet() {
 // Returns '' for the home page.
 function gameFromUrl() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('game') === 'chess') return 'wizard-chess';
-  if (params.get('game') === 'chordakat') return 'chor-dakat';
-  if (params.get('game') === 'buildcity') return 'buildcity';
-  if (params.get('game') === 'dunerover') return 'dune-rover';
-  if (params.get('game') === 'pathfinder') return 'pathfinder';
-  if (params.get('game') === 'hoppershollow') return 'hoppers-hollow';
-  if (params.get('game') === 'motorush') return 'moto-rush';
-  if (params.get('screenshot') === '1' || params.get('play') === '1') return 'desk-racer';
+  for (const [id, { link }] of Object.entries(GAMES)) {
+    if (params.get(link[0]) === link[1]) return id;
+  }
+  if (params.get('screenshot') === '1') return 'desk-racer';
   return '';
 }
 
