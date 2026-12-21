@@ -233,13 +233,6 @@
     },
   ];
 
-  // Deterministic pseudo-random helper for repeatable variety
-  function hash(n) {
-    let x = (n * 2654435761) >>> 0;
-    x = ((x ^ (x >>> 15)) * 2246822519) >>> 0;
-    return (x ^ (x >>> 13)) >>> 0;
-  }
-
   function pitSpikes(startX, endX, y) {
     const out = [];
     const w = endX - startX;
@@ -260,7 +253,6 @@
       id: 1,
       chapter: 0,
       name: 'First Drop',
-      transition: null,
       spawn: { x: 24, y: 252 },
       platforms: [
         { x: 0, y: 266, w: 108, h: 94 },       // Starting ledge
@@ -363,11 +355,6 @@
       id,
       chapter: 0,
       name: `First Drop ${id}`,
-      transition: {
-        demand: 'Narrower landing width and faster moving diamond',
-        prevValue: `${Math.max(12, 24 - (s - 1))} px`,
-        value: `${ledgeW} px / ${Math.max(1.35, 2.3 - s * 0.08).toFixed(2)} s`,
-      },
       spawn: { x: 20, y: yBase - 14 },
       platforms,
       spikes,
@@ -430,11 +417,6 @@
       id,
       chapter: 1,
       name: `False Footing ${id - 10}`,
-      transition: {
-        demand: 'Shorter proximity spike warning',
-        prevValue: s === 0 ? 'No proximity spikes' : `${Math.max(160, 420 - (s - 1) * 26)} ms`,
-        value: `${warnMs} ms`,
-      },
       spawn: { x: 18, y: yBase - 14 },
       platforms,
       spikes,
@@ -502,11 +484,6 @@
       id,
       chapter: 2,
       name: `Crossfire ${id - 20}`,
-      transition: {
-        demand: 'Faster moving hazards between fixed spike pads',
-        prevValue: s === 0 ? 'Single-axis diamonds' : `${Math.max(1.2, 2.25 - (s - 1) * 0.1).toFixed(2)} s period`,
-        value: `${period.toFixed(2)} s period`,
-      },
       spawn: { x: 18, y: yBase - 14 },
       platforms,
       spikes,
@@ -563,11 +540,6 @@
       id,
       chapter: 3,
       name: `Split Second ${id - 30}`,
-      transition: {
-        demand: 'Shorter crumbling tile countdown with moving hazard',
-        prevValue: s === 0 ? '150 ms isolated tile' : `${Math.max(115, 195 - (s - 1) * 8)} ms`,
-        value: `${warnMs} ms`,
-      },
       spawn: { x: 18, y: yBase - 14 },
       platforms,
       spikes,
@@ -650,11 +622,6 @@
       id,
       chapter: 4,
       name: `Shifting Ground ${id - 40}`,
-      transition: {
-        demand: 'Faster moving platforms and shorter safe spike gap',
-        prevValue: s === 0 ? 'Static ledges' : `${Math.max(700, 1250 - (s - 1) * 55)} ms safe`,
-        value: `${safeMs} ms safe`,
-      },
       spawn: { x: 20, y: yBase - 14 },
       platforms,
       spikes,
@@ -705,11 +672,6 @@
       id,
       chapter: 5,
       name: `Falling Line ${id - 50}`,
-      transition: {
-        demand: 'Narrower descending catch ledges',
-        prevValue: s === 0 ? 'Level route' : `${Math.max(14, 28 - (s - 1))} px`,
-        value: `${ledgeW} px`,
-      },
       spawn: { x: 20, y: 94 },
       platforms,
       spikes,
@@ -755,11 +717,6 @@
       id,
       chapter: 6,
       name: `Lockstep ${id - 60}`,
-      transition: {
-        demand: 'Shorter safe overlap across timed gates',
-        prevValue: s === 0 ? 'Unpaired hazards' : `${Math.max(620, 1200 - (s - 1) * 55)} ms`,
-        value: `${safeMs} ms`,
-      },
       spawn: { x: 18, y: yBase - 14 },
       platforms,
       spikes,
@@ -821,11 +778,6 @@
       id,
       chapter: 7,
       name: `Chain Reaction ${id - 70}`,
-      transition: {
-        demand: 'Tighter crumble-to-proximity chain window',
-        prevValue: s === 0 ? 'Isolated triggers' : `${Math.max(180, 380 - (s - 1) * 20)} ms`,
-        value: `${proxWarn} ms / ${crumbleWarn} ms`,
-      },
       spawn: { x: 18, y: yBase - 14 },
       platforms,
       spikes,
@@ -878,11 +830,6 @@
       id,
       chapter: 8,
       name: `No Margin ${id - 80}`,
-      transition: {
-        demand: 'More consecutive narrow hops with fewer rest pads',
-        prevValue: s === 0 ? 'Wide chain pads' : `${Math.max(12, 20 - Math.floor((s - 1) * 0.8))} px`,
-        value: `${ledgeW} px (${hops} hops)`,
-      },
       spawn: { x: 16, y: yBase - 14 },
       platforms,
       spikes,
@@ -983,13 +930,6 @@
       id,
       chapter: 9,
       name: isFinale ? 'Final Run' : `Final Run ${id - 90}`,
-      transition: {
-        demand: isFinale
-          ? 'Continuous combined run ending in crumble + diamond finale'
-          : 'Combined hazards with faster cycle speeds',
-        prevValue: s === 0 ? 'Single-chapter focus' : `${Math.max(1.15, 1.9 - (s - 1) * 0.075).toFixed(2)} s cycle`,
-        value: `${speedScale.toFixed(2)} s cycle`,
-      },
       spawn: { x: 18, y: 250 },
       platforms,
       spikes,
