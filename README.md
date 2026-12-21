@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with six games built on Three.js, React and Vite.
+A browser gaming portal with eight games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -22,6 +22,8 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [BuildCity](#buildcity) | City builder | Single player, tycoon economy or free build |
 | [Dune Rover](#dune-rover) | 2D driving | Single player, 50-level campaign or endless run |
 | [PathFinder](#pathfinder) | Route puzzle | Single player, 130-level campaign and daily challenge |
+| [Hopper's Hollow](#hoppers-hollow) | 2D platformer | Single player, 6 courses with checkpoints and 18 carrots |
+| [Moto Rush](#moto-rush) | 3D racing | Single player, 3-lane highway traffic and 5 unlockable bikes |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -66,6 +68,8 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=buildcity` | BuildCity |
 | `/?game=dunerover` | Dune Rover |
 | `/?game=pathfinder` | PathFinder |
+| `/?game=hoppershollow` | Hopper's Hollow |
+| `/?game=motorush` | Moto Rush |
 
 ## Desk Racer
 
@@ -202,6 +206,37 @@ Guide a sea turtle (or unlockable companions) across coastal reef grids, collect
 
 PathFinder was made separately as a plain-JavaScript page. Its copy lives in `public/pathfinder/` and is shown in a frame, like BuildCity and Dune Rover.
 
+## Hopper's Hollow
+
+Run and double-jump across six courses, bounce on enemies, avoid spikes, activate checkpoints and collect coins and up to three carrots per course on your way to the glowing doorway.
+
+- **Progression:** six courses unlock in order, with each tenth coin restoring a missing heart.
+- **Saving:** level access, completed-stage records and sound preference are kept in the browser's `localStorage` under `gamekhelbo.hoppersHollow.1`.
+
+| Key | Action |
+| --- | --- |
+| `A` `D` / `←` `→` | Run |
+| `Space` / `W` / `Z` / `↑` | Jump / double jump (hold to jump higher) |
+| `P` / `Esc` | Pause / resume |
+| `M` | Toggle sound |
+
+Hopper's Hollow was built separately as a standalone HTML page. Its copy lives in `public/hoppers-hollow/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
+
+## Moto Rush
+
+Race a motorcycle through three-lane coastal highway traffic, hit the boost for double distance points, collect coins, thread close passes and unlock five bikes in the Bike Shop.
+
+- **Bikes:** Crimson GT starts unlocked, followed by four unlockable bikes tracked in the Bike Shop.
+- **Saving:** mileage and bike selection are kept in the browser's `localStorage` under `moto-garage-v1`.
+
+| Key | Action |
+| --- | --- |
+| `A` `D` / `←` `→` | Steer (drag or hold touch buttons on mobile) |
+| `Space` | Boost (until road speed exceeds the brake limit) |
+| `P` | Pause / resume |
+
+Moto Rush was built separately as a standalone HTML page with Three.js and Web Audio. Its copy lives in `public/moto-rush/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
+
 ## Tech stack
 
 | Area | Technology |
@@ -213,6 +248,8 @@ PathFinder was made separately as a plain-JavaScript page. Its copy lives in `pu
 | BuildCity | Plain JavaScript and Canvas 2D pixel art, in an iframe |
 | Dune Rover | Plain JavaScript and Canvas 2D, in an iframe |
 | PathFinder | Plain JavaScript, HTML and CSS, in an iframe |
+| Hopper's Hollow | Standalone HTML, Canvas 2D and Web Audio, in an iframe |
+| Moto Rush | Standalone HTML, Three.js and Web Audio, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -242,6 +279,8 @@ PathFinder was made separately as a plain-JavaScript page. Its copy lives in `pu
 │   ├── buildcity/                # BuildCity: its own page, scripts, CSS and sprite sheets
 │   ├── dune-rover/               # Dune Rover: its own page, script bundle and CSS
 │   ├── pathfinder/               # PathFinder: its own page, script, CSS and artwork
+│   ├── hoppers-hollow/           # Hopper's Hollow: standalone HTML build and cover image
+│   ├── moto-rush/                # Moto Rush: standalone HTML build and cover image
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples
 │       ├── data/                 # Track spline and desk layout

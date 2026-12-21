@@ -90,6 +90,8 @@ const GAMES = {
   buildcity: frameGame('buildcity', 'buildcity'),
   'dune-rover': frameGame('dune-rover', 'dunerover'),
   pathfinder: frameGame('pathfinder', 'pathfinder'),
+  'hoppers-hollow': frameGame('hoppers-hollow', 'hoppershollow'),
+  'moto-rush': frameGame('moto-rush', 'motorush'),
 };
 
 // BuildCity and Dune Rover are separate static pages (public/<id>) shown in a frame.
@@ -198,6 +200,8 @@ function gameFromUrl() {
   if (params.get('game') === 'buildcity') return 'buildcity';
   if (params.get('game') === 'dunerover') return 'dune-rover';
   if (params.get('game') === 'pathfinder') return 'pathfinder';
+  if (params.get('game') === 'hoppershollow') return 'hoppers-hollow';
+  if (params.get('game') === 'motorush') return 'moto-rush';
   if (params.get('screenshot') === '1' || params.get('play') === '1') return 'desk-racer';
   return '';
 }
