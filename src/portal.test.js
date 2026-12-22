@@ -43,6 +43,19 @@ test('every iframe game in GAMES has matching page, card, stage, frame, and cove
   }
 });
 
+test('every portal card has a thumble poster and gameplay loop', () => {
+  const cards = readRepo('index.html').match(/<article[\s\S]*?<\/article>/g);
+  assert.ok(cards.length >= 9, `expected at least 9 cards, found ${cards.length}`);
+  for (const card of cards) {
+    const id = card.match(/id="portal-([a-z-]+)-card"/)[1];
+    assert.ok(card.includes(`src="/thumble/${id}.webp"`), `card ${id} does not use its thumble poster`);
+    for (const ext of ['webp', 'webm']) {
+      const url = new URL(`public/thumble/${id}.${ext}`, rootUrl);
+      assert.ok(existsSync(url) && statSync(url).size > 0, `missing public/thumble/${id}.${ext}`);
+    }
+  }
+});
+
 test("Hopper's Hollow guards zero viewport width in resize()", () => {
   const html = readRepo('public/hoppers-hollow/index.html');
   assert.match(

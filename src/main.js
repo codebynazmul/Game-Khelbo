@@ -263,6 +263,63 @@ function setupPortalHomepage() {
   const allGamesBtn = Array.from(navItems).find((b) => (b.getAttribute('data-cat-filter') || 'all') === 'all');
   if (sectionHeading && allGamesBtn) sectionHeading.textContent = categoryTitle(allGamesBtn);
 
+  // Each poster /thumble/<id>.webp has a muted gameplay loop beside it, fetched on first preview.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const hasHover = window.matchMedia('(hover: hover)').matches;
+
+  function playPreview(card) {
+    if (reducedMotion.matches || navigator.connection?.saveData) return;
+    let video = card.querySelector('.card-thumb-video');
+    if (!video) {
+      const poster = card.querySelector('.card-thumb-photo');
+      video = document.createElement('video');
+      video.className = 'card-thumb-photo card-thumb-video';
+      video.muted = video.loop = video.playsInline = true;
+      video.setAttribute('aria-hidden', 'true');
+      video.addEventListener('playing', () => video.classList.add('is-playing'));
+      video.src = poster.getAttribute('src').replace('.webp', '.webm');
+      poster.after(video);
+    }
+    // Rejects when paused before loading or unsupported; the poster stays visible.
+    video.play().catch(() => {});
+  }
+
+  function stopPreview(card) {
+    const video = card.querySelector('.card-thumb-video');
+    if (!video) return;
+    video.pause();
+    video.classList.remove('is-playing');
+  }
+
+  gameCards.forEach((card) => {
+    card.addEventListener('focus', () => card.matches(':focus-visible') && playPreview(card));
+    card.addEventListener('blur', () => stopPreview(card));
+    // Opening a game hides the portal without a pointerleave.
+    card.addEventListener('click', () => stopPreview(card));
+    if (!hasHover) return;
+    card.addEventListener('pointerenter', () => playPreview(card));
+    card.addEventListener('pointermove', (e) => {
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--tilt-x', `${(0.5 - (e.clientY - box.top) / box.height) * 6}deg`);
+      card.style.setProperty('--tilt-y', `${((e.clientX - box.left) / box.width - 0.5) * 6}deg`);
+    });
+    card.addEventListener('pointerleave', () => stopPreview(card));
+  });
+
+  // Touch screens have no hover, so a card previews while its thumbnail is mid-screen.
+  if (!hasHover) {
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          const card = entry.target.closest('.portal-game-card');
+          if (entry.isIntersecting) playPreview(card);
+          else stopPreview(card);
+        }),
+      { rootMargin: '-45% 0px -45% 0px' }
+    );
+    gameCards.forEach((card) => observer.observe(card.querySelector('.game-card-thumb')));
+  }
+
   function filterPortalGames() {
     const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
     let visibleCount = 0;
