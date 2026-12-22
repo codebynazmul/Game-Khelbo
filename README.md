@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with eight games built on Three.js, React and Vite.
+A browser gaming portal with nine games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -24,6 +24,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [PathFinder](#pathfinder) | Route puzzle | Single player, 130-level campaign and daily challenge |
 | [Hopper's Hollow](#hoppers-hollow) | 2D platformer | Single player, 6 courses with checkpoints and 18 carrots |
 | [Moto Rush](#moto-rush) | 3D racing | Single player, 3-lane highway traffic and 5 unlockable bikes |
+| [Level Hard](#level-hard) | 2D platformer | Single player, 10 chapters and 100 precision levels |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -70,6 +71,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=pathfinder` | PathFinder |
 | `/?game=hoppershollow` | Hopper's Hollow |
 | `/?game=motorush` | Moto Rush |
+| `/?game=levelhard` | Level Hard |
 
 ## Desk Racer
 
@@ -144,7 +146,7 @@ This is a digital version of the traditional South Asian paper-chit game. Four p
 | `L` | Switch between English and Bangla |
 | `M` | Toggle sound |
 | `H` | Collapse / expand the action panel |
-zz
+
 ## BuildCity
 
 Build an alpine town and ski resort on an isometric pixel-art mountain, with ski lifts, rated ski runs, a mountain coaster, a Winter Festival and hundreds of animated skiers and visitors.
@@ -237,6 +239,22 @@ Race a motorcycle through three-lane coastal highway traffic, hit the boost for 
 
 Moto Rush was built separately as a standalone HTML page with Three.js and Web Audio. Its copy lives in `public/moto-rush/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
 
+## Level Hard
+
+Run and jump through 10 chapters and 100 precision platformer levels filled with spikes, crumbling floors, moving platforms and timed traps, with instant retry on death.
+
+- **Progression:** levels unlock in sequence across 10 chapters.
+- **Saving:** your highest unlocked level and campaign completion status are kept in the browser's `localStorage` under `level-hard-progress-v1`.
+
+| Key | Action |
+| --- | --- |
+| `A` `D` / `←` `→` | Move left / right |
+| `Space` / `W` / `↑` | Jump (hold repeats) |
+| `R` | Restart level |
+| `Esc` | Pause / resume |
+
+Level Hard was built separately as a plain-JavaScript page. Its copy lives in `public/level-hard/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
+
 ## Tech stack
 
 | Area | Technology |
@@ -250,6 +268,7 @@ Moto Rush was built separately as a standalone HTML page with Three.js and Web A
 | PathFinder | Plain JavaScript, HTML and CSS, in an iframe |
 | Hopper's Hollow | Standalone HTML, Canvas 2D and Web Audio, in an iframe |
 | Moto Rush | Standalone HTML, Three.js and Web Audio, in an iframe |
+| Level Hard | Plain JavaScript, Canvas 2D and Web Audio, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -281,6 +300,7 @@ Moto Rush was built separately as a standalone HTML page with Three.js and Web A
 │   ├── pathfinder/               # PathFinder: its own page, script, CSS and artwork
 │   ├── hoppers-hollow/           # Hopper's Hollow: standalone HTML build and cover image
 │   ├── moto-rush/                # Moto Rush: standalone HTML build and cover image
+│   ├── level-hard/               # Level Hard: standalone HTML, CSS and JS modules
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples
 │       ├── data/                 # Track spline and desk layout
