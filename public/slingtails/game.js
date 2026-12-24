@@ -1737,5 +1737,9 @@
       draw()
     })
     requestAnimationFrame(frame)
-  })
+  }, () =>
+    modal('error', 'Could not load', '<p>Check your connection and try again.</p>', [
+      ['Reload', () => location.reload()],
+    ]),
+  )
 })()
