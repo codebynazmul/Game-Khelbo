@@ -124,7 +124,8 @@ function landscape(menu){
   let x=-((cam*[.08,.17,.29,.48][i]+(i?0:time*1.5))%a.width);
   let shift=menu?0:round((-cy-H*.74)*.075-(portrait?H*.075:0));
   blit(a,x,shift);blit(a,x+a.width,shift);
-  if(x>0)blit(a,x-a.width,shift)
+  if(x>0)blit(a,x-a.width,shift);
+  if(i===3&&shift<0)box(0,H+shift,W,-shift,palettes[theme][10])
  });
  let p=palettes[theme];
  for(let i=0;i<5;i++){
