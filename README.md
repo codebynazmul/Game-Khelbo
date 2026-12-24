@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with nine games built on Three.js, React and Vite.
+A browser gaming portal with ten games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -25,6 +25,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Hopper's Hollow](#hoppers-hollow) | 2D platformer | Single player, 6 courses with checkpoints and 18 carrots |
 | [Moto Rush](#moto-rush) | 3D racing | Single player, 3-lane highway traffic and 5 unlockable bikes |
 | [Level Hard](#level-hard) | 2D platformer | Single player, 10 chapters and 100 precision levels |
+| [Ring Rush](#ring-rush) | 2D platformer | Single player, 7 courses and 70 hoops |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -72,6 +73,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=hoppershollow` | Hopper's Hollow |
 | `/?game=motorush` | Moto Rush |
 | `/?game=levelhard` | Level Hard |
+| `/?game=ringrush` | Ring Rush |
 
 ## Desk Racer
 
@@ -255,6 +257,24 @@ Run and jump through 10 chapters and 100 precision platformer levels filled with
 
 Level Hard was built separately as a plain-JavaScript page. Its copy lives in `public/level-hard/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
 
+## Ring Rush
+
+Roll, jump and dive a ball through seven pixel-art courses. Go through every gold hoop to open the exit gate, and watch out for spikes and spinning traps.
+
+- **Pads:** springs launch you, blue plus pads inflate the ball so it floats, and red minus pads shrink it.
+- **Lives:** three per course, with checkpoint flags.
+- **Saving:** unlocked courses, best scores and sound preference are kept in the browser's `localStorage` under `gamekhelbo.ringrush.v1`.
+
+| Key | Action |
+| --- | --- |
+| `A` `D` / `←` `→` | Roll |
+| `Space` / `W` / `↑` | Jump / swim |
+| `P` / `Esc` | Pause / resume |
+| `M` | Toggle sound |
+| `F` | Fullscreen |
+
+Ring Rush was built separately as a standalone HTML page. Its copy lives in `public/ring-rush/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
+
 ## Tech stack
 
 | Area | Technology |
@@ -269,6 +289,7 @@ Level Hard was built separately as a plain-JavaScript page. Its copy lives in `p
 | Hopper's Hollow | Standalone HTML, Canvas 2D and Web Audio, in an iframe |
 | Moto Rush | Standalone HTML, Three.js and Web Audio, in an iframe |
 | Level Hard | Plain JavaScript, Canvas 2D and Web Audio, in an iframe |
+| Ring Rush | Standalone HTML, Canvas 2D and Web Audio, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -301,6 +322,8 @@ Level Hard was built separately as a plain-JavaScript page. Its copy lives in `p
 │   ├── hoppers-hollow/           # Hopper's Hollow: standalone HTML build and cover image
 │   ├── moto-rush/                # Moto Rush: standalone HTML build and cover image
 │   ├── level-hard/               # Level Hard: standalone HTML, CSS and JS modules
+│   ├── ring-rush/                # Ring Rush: standalone HTML build
+│   ├── thumble/                  # Game card posters (.webp) and gameplay loops (.webm)
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples
 │       ├── data/                 # Track spline and desk layout

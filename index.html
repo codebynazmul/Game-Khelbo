@@ -546,11 +546,47 @@
                   </div>
                 </div>
               </article>
+
+              <!-- Game #10 on GAME KHELBO: Ring Rush -->
+              <article
+                id="portal-ring-rush-card"
+                class="portal-game-card"
+                role="button"
+                tabindex="0"
+                data-launch-ring-rush="true"
+                data-game-cat="platformer"
+                data-game-keywords="ring rush ball bounce hoops rings platformer 7 levels spikes springs water jump pixel art 2d"
+                aria-label="Play Ring Rush"
+              >
+                <div class="game-card-thumb">
+                  <div class="game-card-art-bg">
+                    <img
+                      src="/thumble/ring-rush.webp"
+                      alt="Ring Rush gameplay"
+                      class="card-thumb-photo"
+                      width="960"
+                      height="552"
+                    />
+                    <div class="card-photo-scrim"></div>
+                    <div class="card-top-badges">
+                      <span class="card-tag-hot">NEW PLATFORMER</span>
+                    </div>
+                    <h3 class="game-card-name">Ring Rush</h3>
+                    <div class="card-hover-play-overlay" aria-hidden="true">
+                      <div class="card-play-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
+                          <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
             </div>
 
             <!-- Empty Search Result State -->
             <div id="portal-search-empty" class="portal-search-empty hidden">
-              <p>No matching game found for your search. Try searching for <strong>Desk Racer</strong>, <strong>Wizard Chess 3D</strong>, <strong>Chor Dakat Police Babu</strong>, <strong>BuildCity</strong>, <strong>Dune Rover</strong>, <strong>PathFinder</strong>, <strong>Hopper's Hollow</strong>, <strong>Moto Rush</strong>, or <strong>Level Hard</strong>.</p>
+              <p>No matching game found for your search. Try searching for <strong>Desk Racer</strong>, <strong>Wizard Chess 3D</strong>, <strong>Chor Dakat Police Babu</strong>, <strong>BuildCity</strong>, <strong>Dune Rover</strong>, <strong>PathFinder</strong>, <strong>Hopper's Hollow</strong>, <strong>Moto Rush</strong>, <strong>Level Hard</strong>, or <strong>Ring Rush</strong>.</p>
               <button id="portal-clear-search-btn" type="button" class="portal-reset-search-btn">Show All <span data-game-total></span> Games</button>
             </div>
           </section>
@@ -1356,6 +1392,12 @@
     <!-- 10. LEVEL HARD GAME STAGE: its own page in a frame, like BuildCity -->
     <div id="level-hard-stage" class="buildcity-stage hidden">
       <iframe id="level-hard-frame" title="Level Hard" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <button type="button" class="gk-back-home-btn buildcity-home-btn" data-back-to-portal>HOME</button>
+    </div>
+
+    <!-- 11. RING RUSH GAME STAGE: its own page in a frame, like BuildCity -->
+    <div id="ring-rush-stage" class="buildcity-stage hidden">
+      <iframe id="ring-rush-frame" title="Ring Rush" allow="autoplay; fullscreen" allowfullscreen></iframe>
       <button type="button" class="gk-back-home-btn buildcity-home-btn" data-back-to-portal>HOME</button>
     </div>
 

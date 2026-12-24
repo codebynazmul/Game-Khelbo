@@ -93,6 +93,7 @@ const GAMES = {
   'hoppers-hollow': frameGame('hoppers-hollow', 'hoppershollow'),
   'moto-rush': frameGame('moto-rush', 'motorush'),
   'level-hard': frameGame('level-hard', 'levelhard'),
+  'ring-rush': frameGame('ring-rush', 'ringrush'),
 };
 
 // BuildCity and Dune Rover are separate static pages (public/<id>) shown in a frame.

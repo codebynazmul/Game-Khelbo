@@ -3289,6 +3289,14 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
   transform: none;
 }
 
+/* Keep HOME clear of Ring Rush's top buttons and phone menus. */
+#ring-rush-stage .buildcity-home-btn {
+  left: auto;
+  right: 12px;
+  top: 72px;
+  transform: none;
+}
+
 /* Keep HOME clear of Level Hard's top HUD, centered modal, and bottom-right controls. */
 #level-hard-stage .buildcity-home-btn {
   left: 12px;
