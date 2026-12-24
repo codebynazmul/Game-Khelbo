@@ -751,6 +751,8 @@
     toast('')
     results()
   }
+  // Keep focus off clicked buttons so Space still aims and launches.
+  bar.onmousedown = (e) => e.preventDefault()
   $('#level').onclick = () => {
     unlock()
     click()
