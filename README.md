@@ -4,7 +4,7 @@
 
 # GAME KHELBO
 
-A browser gaming portal with ten games built on Three.js, React and Vite.
+A browser gaming portal with eleven games built on Three.js, React and Vite.
 
 A sister concern of [Udvranto](https://www.udvranto.com)
 
@@ -26,6 +26,7 @@ A sister concern of [Udvranto](https://www.udvranto.com)
 | [Moto Rush](#moto-rush) | 3D racing | Single player, 3-lane highway traffic and 5 unlockable bikes |
 | [Level Hard](#level-hard) | 2D platformer | Single player, 10 chapters and 100 precision levels |
 | [Ring Rush](#ring-rush) | 2D platformer | Single player, 7 courses and 70 hoops |
+| [Slingtails](#slingtails) | Physics puzzle | Single player, 12 slingshot levels and 36 stars |
 
 The homepage has search and category filters. Each game downloads and starts only when you first open it, and the **Home** button returns you to the portal.
 
@@ -74,6 +75,7 @@ Opening a game adds its query string to the URL, so you can copy the link. The b
 | `/?game=motorush` | Moto Rush |
 | `/?game=levelhard` | Level Hard |
 | `/?game=ringrush` | Ring Rush |
+| `/?game=slingtails` | Slingtails |
 
 ## Desk Racer
 
@@ -275,6 +277,25 @@ Roll, jump and dive a ball through seven pixel-art courses. Go through every gol
 
 Ring Rush was built separately as a standalone HTML page. Its copy lives in `public/ring-rush/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
 
+## Slingtails
+
+Launch kittens from a slingshot to topple towers and knock out every bat across 12 levels.
+
+- **Kittens:** each has a power you trigger in flight: Blast, Split or Dash.
+- **Star Strike:** collect three coins to call one down.
+- **Saving:** best scores and sound settings are kept in the browser's `localStorage` under `slingtails.v1`.
+
+| Input | Action |
+| --- | --- |
+| Drag back and release | Aim and launch |
+| Click or tap in flight | Use the kitten's power |
+| Arrow keys, then `Space` | Aim, then launch or use the power |
+| `Q` | Swap kitten |
+| `R` | Restart level |
+| `P` / `Esc` | Pause (`Esc` also resumes) |
+
+Slingtails was built separately as a plain-JavaScript page with the Matter.js physics engine. Its copy, with the licenses for Matter.js and its font, lives in `public/slingtails/` and is shown in a frame, like BuildCity, Dune Rover and PathFinder.
+
 ## Tech stack
 
 | Area | Technology |
@@ -290,6 +311,7 @@ Ring Rush was built separately as a standalone HTML page. Its copy lives in `pub
 | Moto Rush | Standalone HTML, Three.js and Web Audio, in an iframe |
 | Level Hard | Plain JavaScript, Canvas 2D and Web Audio, in an iframe |
 | Ring Rush | Standalone HTML, Canvas 2D and Web Audio, in an iframe |
+| Slingtails | Plain JavaScript, Matter.js, Canvas 2D and Web Audio, in an iframe |
 | Desk Racer driving | Custom spline-based vehicle physics |
 | Styling | Plain CSS and Tailwind CSS 4 |
 | Audio | Web Audio API; Desk Racer also uses WAV samples |
@@ -323,6 +345,7 @@ Ring Rush was built separately as a standalone HTML page. Its copy lives in `pub
 │   ├── moto-rush/                # Moto Rush: standalone HTML build and cover image
 │   ├── level-hard/               # Level Hard: standalone HTML, CSS and JS modules
 │   ├── ring-rush/                # Ring Rush: standalone HTML build
+│   ├── slingtails/               # Slingtails: its own page, script, artwork and licenses
 │   ├── thumble/                  # Game card posters (.webp) and gameplay loops (.webm)
 │   └── assets/
 │       ├── audio/                # Desk Racer sound samples

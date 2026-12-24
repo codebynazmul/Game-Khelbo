@@ -3289,8 +3289,9 @@ body.cinematic-ui-hidden #wizard-chess-stage #hud-bottom {
   transform: none;
 }
 
-/* Keep HOME clear of Ring Rush's top buttons and phone menus. */
-#ring-rush-stage .buildcity-home-btn {
+/* Keep HOME clear of Ring Rush's and Slingtails' top buttons and phone menus. */
+#ring-rush-stage .buildcity-home-btn,
+#slingtails-stage .buildcity-home-btn {
   left: auto;
   right: 12px;
   top: 72px;
