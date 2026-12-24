@@ -114,3 +114,15 @@ test('Level Hard assets exist and pausing during death does not double-count dea
   assert.equal(engine.state.status, 'playing');
   assert.equal(engine.state.deaths, 1);
 });
+
+test('Ring Rush lets a focused menu button handle Space, but Space still jumps in play', () => {
+  const html = readRepo('public/ring-rush/index.html');
+  const guard = html.match(/if\((e\.target\.tagName==='BUTTON'&&.*)\)return;/);
+  assert.ok(guard, 'missing focused-button guard in keydown');
+  const skips = vm.runInNewContext(`(e, k, mode) => ${guard[1]}`);
+  const onButton = { target: { tagName: 'BUTTON' } };
+  assert.equal(skips(onButton, 'Space', 'pause'), true);
+  assert.equal(skips(onButton, 'Space', 'levels'), true);
+  assert.equal(skips(onButton, 'Space', 'play'), false);
+  assert.equal(skips({ target: { tagName: 'BODY' } }, 'Space', 'pause'), false);
+});

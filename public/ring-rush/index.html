@@ -845,7 +845,7 @@ window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  let k=e.code;
  if(k==='Tab')return;
- if(e.target.tagName==='BUTTON'&&k==='Enter')return;
+ if(e.target.tagName==='BUTTON'&&(k==='Enter'||k==='Space'&&mode!=='play'))return;
  if(['Space','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(k))e.preventDefault();
  if(e.repeat)return;
  unlockSound();
