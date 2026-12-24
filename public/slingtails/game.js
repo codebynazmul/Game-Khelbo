@@ -14,7 +14,6 @@
       'M3 12H9L16 5V27L9 20H3Z M20 12Q24 16 20 20L22 22Q28 16 22 10Z M25 7Q34 16 25 25L27 27Q38 16 27 5Z',
     mute: 'M2 12H8L15 5V27L8 20H2Z M20 10L24 14L28 10L31 13L27 17L31 21L28 24L24 20L20 24L17 21L21 17L17 13Z',
     grid: 'M2 2H14V14H2ZM18 2H30V14H18ZM2 18H14V30H2ZM18 18H30V30H18Z',
-    play: 'M8 4L28 16L8 28Z',
   }
   function icon(i) {
     return (
@@ -527,7 +526,7 @@
     events = []
     comet = null
     cheerAt = t + 5
-    engine = Engine.create({ positionIterations: 10, velocityIterations: 8, enableSleeping: false })
+    engine = Engine.create({ positionIterations: 10, velocityIterations: 8 })
     world = engine.world
     engine.gravity.y = gravity / 1000
     for (const [x, width] of [
@@ -844,7 +843,6 @@
         d = hypot(dx, dy) || 1
       if (d > r + max(o.w || 0, o.h || 0) * 0.25) continue
       const f = clamp(1 - d / (r + 60), 0.14, 1)
-      Matter.Sleeping.set(o, false)
       Body.setVelocity(o, { x: (dx / d) * 15 * f, y: (dy / d - 1) * 10 * f })
       hurt(o, 22 * f)
     }
@@ -998,7 +996,7 @@
         else o.still = 0
         if (o.still > 55) remove(o)
       }
-      if (!o.isSleeping && (o.speed > 0.86 || abs(o.angularSpeed) > 0.055)) moving = true
+      if (o.speed > 0.86 || abs(o.angularSpeed) > 0.055) moving = true
     }
     coins = coins.filter((p) => !p.taken)
     if ((!active || !targets) && !$('#toast').hidden) toast('')
