@@ -602,6 +602,7 @@
         }),
     )
     panel.scrollTop = 0
+    panel.querySelector('.big').focus({ preventScroll: true })
   }
   function pause() {
     if (screen) return
