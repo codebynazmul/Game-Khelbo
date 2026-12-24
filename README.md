@@ -321,7 +321,7 @@ Slingtails was built separately as a plain-JavaScript page with the Matter.js ph
 
 ```text
 .
-├── index.html                    # Portal and containers for all five games
+├── index.html                    # Portal and containers for every game
 ├── src/
 │   ├── main.js                   # Entry point: portal, navigation and game loading
 │   ├── deskRacer.js              # Desk Racer scene, interface and controls
@@ -373,10 +373,10 @@ Wizard Chess 3D builds all of its models in code. Fonts come from Google Fonts.
 
 ### Adding a game
 
-1. Add a game card and a hidden game container to `index.html`. Set the card's `data-game-cat` and `data-game-keywords` for filtering and search.
+1. Add a game card and a hidden game container to `index.html`. Set the card's `data-game-cat` and `data-game-keywords` for filtering and search. Add its poster and gameplay loop as `public/thumble/<id>.webp` and `public/thumble/<id>.webm`; the tests require both.
 2. Put the game code in its own folder under `src/`.
    A game that is already a finished standalone page can go in `public/<name>/` and load in an iframe instead, like BuildCity.
-3. In `src/main.js`, add an entry to the `GAMES` table: its URL `link`, `load` and `start` functions, and a `control` with `onEnterGame` / `onExitToHome`. Add the URL to `gameFromUrl()`. Launch buttons with `data-launch-<id>` and back buttons with `data-back-to-portal` are connected automatically. The container's ID must be `<id>-stage`.
+3. In `src/main.js`, add an entry to the `GAMES` table: its URL `link`, `load` and `start` functions, and a `control` with `onEnterGame` / `onExitToHome`. Launch buttons with `data-launch-<id>` and back buttons with `data-back-to-portal` are connected automatically. The container's ID must be `<id>-stage`.
 4. Check `document.body.dataset.activeGame` before handling keyboard input, and pause the game in `onExitToHome`.
 
 ## Deployment
